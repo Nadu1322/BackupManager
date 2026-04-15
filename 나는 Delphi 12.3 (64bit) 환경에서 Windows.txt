@@ -1,0 +1,97 @@
+나는 Delphi 12.3 (64bit) 환경에서 Windows/WinPE 겸용 개인사용자 데이터를 백업/복원하는 프로그램을 개발하고 있다. 
+
+프로그램 목표:
+
+* Windows Explorer 스타일의 폴더 선택 UI
+* C:\ 전체를 스캔해서 사용자가 체크한 폴더나 파일을 백업
+* 나중에 복원도 가능해야 함
+* 복원 시 계정명이 달라도 상대경로로 대응 가능해야 함
+
+제약:
+
+* WMI 사용하지 않음
+* WinPE에서도 안정 동작해야 함
+
+파일 복사 엔진:
+
+* Magenta System File Transfer Components 사용 예정
+
+- 화면전환은 StyleControls의 AppPager 사용, 
+  그리고 VirtualStringTree 사용 가지고 있는 컴포넌트의 기능과 꾸미기로 최대한 사용하고 싶음
+
+현재 구현 구조:
+
+1. 전체 드라이브 스캔
+
+   * FindFirstFile 기반
+   * 루트 폴더별 용량 계산
+   * worker thread 사용
+
+2. 폴더 트리
+
+   * VirtualStringTree 사용
+   * Lazy loading
+   * OnInitNode / OnInitChildren / OnGetText / OnGetImageIndex 사용
+
+3. 아이콘
+
+   * SHGetFileInfo
+   * Shell System ImageList 사용
+   * 아이콘 정상 표시됨
+
+4. 폴더 용량 계산
+
+   * worker thread 기반
+   * 상태:
+     ssUnknown / ssQueued / ssScanning / ssDone
+
+5. 체크박스
+
+   * 현재 VST 기본 TriState 쪽으로 복구됨
+   * 체크 연동은 다시 돌아온 상태
+
+6. 백업/복원 경로 설계
+
+   * 일반 경로: DriveRelative
+   * 사용자 프로필 경로: UserProfile
+   * AppData\Roaming: AppDataRoaming
+   * AppData\Local: AppDataLocal
+
+즉,
+C:\Users\계정명... 을 그대로 저장하지 않고
+복원 가능한 논리 경로로 저장하는 구조를 원한다.
+
+현재 주요 모델 구조:
+
+* PEntry / TEntry 기반 트리 모델
+* FRootEntry 사용
+* NodeData에는 Entry 포인터 저장
+
+문제 상황:
+
+* 메인 유닛(uMain.pas)이 약 3500줄 가까이 되었고
+* 수백 번 수정해서 누더기 상태가 됨
+* 기능은 계속 살아있지만 구조 정리가 시급함
+
+내가 원하는 다음 단계:
+
+1. 기능별 유닛 분리 설계
+2. 어떤 코드를 먼저 빼야 하는지 우선순위 정리
+3. uTypes / uUtils / uShell / uBackupPaths / uTreeModel 등으로 안전하게 분리
+4. 기존 동작을 깨지 않는 리팩토링 순서
+5. 이후 체크된 폴더의 예상 백업 용량 계산 및 실제 백업 작업 목록 생성
+
+개발 원칙:
+
+* VirtualStringTree 설계 철학을 따르는 정석 구조
+* Explorer UX 유지
+* WinPE 고려
+* 불필요한 전면 재작성보다 안전한 점진적 리팩토링
+
+앞으로는 Delphi + VirtualStringTree 전문가 관점에서
+현재 프로젝트를 안정적으로 정리하고 확장하는 방향으로 함께 개발하고 싶다.
+
+코드가 uMain 한 유닛에만 집중되어 있기에 uTypes / uUtils / uShell 먼저 분리하는 실제 코드 뼈대부터 시작하자 
+
+
+

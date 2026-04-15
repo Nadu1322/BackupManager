@@ -1,0 +1,43 @@
+# 🔥 Delphi Build Files
+*.dcu
+*.exe
+*.dll
+*.bpl
+*.dcp
+*.dres
+*.map
+*.rsm
+*.tds
+*.identcache
+
+# 🔥 Output folders
+Win32/
+Win64/
+Debug/
+Release/
+__history/
+
+# 🔥 IDE / Temp
+*.local
+*.stat
+*.res
+*.skincfg
+
+# 🔥 Backup / temp files
+*.~*
+*.bak
+*.tmp
+
+# 🔥 Deployment / package cache
+*.deployproj.local
+*.groupproj.local
+
+# 🔥 Logs
+*.log
+
+# 🔥 Windows system
+Thumbs.db
+Desktop.ini
+
+# 🔥 Git itself (안 써도 되지만 안전)
+.git/

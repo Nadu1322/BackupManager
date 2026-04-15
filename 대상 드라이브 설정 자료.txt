@@ -1,0 +1,97 @@
+
+function MakeBackupFolderName: string;
+var
+  T: TDateTime;
+const
+  Days: array[1..7] of string =
+    ('일','월','화','수','목','금','토');
+begin
+  T := Now;
+
+  Result :=
+    'HBD[' +
+    FormatDateTime('yyyy-mm-dd', T) +
+    '(' + Days[DayOfWeek(T)] + ')' +
+    FormatDateTime('hh:nn', T) +
+    ']';
+end;
+
+function MakeBackupPath(const BaseDrive: string): string;
+begin
+  Result :=
+    IncludeTrailingPathDelimiter(BaseDrive) +
+    MakeBackupFolderName;
+end;
+
+
+procedure TMainForm.btnStartBackupClick(Sender: TObject);
+var
+  BackupPath: string;
+begin
+  BackupPath :=
+    IncludeTrailingPathDelimiter(edtSavePath.Text) +
+    MakeBackupFolderName;
+
+  ForceDirectories(BackupPath);
+
+  ShowMessage('백업 폴더 생성: ' + BackupPath);
+end;
+
+procedure TMainForm.UpdateBackupPreview;
+var
+  BaseDrive: string;
+begin
+  BaseDrive := Trim(edtSavePath.Text);
+
+  if BaseDrive = '' then
+    Exit;
+
+  lblPreviewValue.Caption :=
+    IncludeTrailingPathDelimiter(BaseDrive) +
+    MakeBackupFolderName;
+end;
+
+
+
+procedure TMainForm.EnterBackupSelectPage;
+begin
+  GoToPage(pgBackupSelect);
+
+  InitTargetDriveList;
+  LoadTargetDrives;
+
+  edtBackupName.Text := '[HBDBackup]';
+  chkIncludeDate.Checked := True;
+
+  UpdateBackupPreview;
+end;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
