@@ -149,7 +149,7 @@ object frmMain: TfrmMain
         Divider = False
         OnClick = AppPagerItems4Click
       end>
-    ActivePage = pgResult
+    ActivePage = pgSelect
     object pgSettings: TscAppPagerPage
       Left = 180
       Top = 0
@@ -641,77 +641,47 @@ object frmMain: TfrmMain
       StorePaintBuffer = False
       MouseWheelSupport = False
       BackgroundStyle = scsbsFormBackground
-      object MemoLog: TscGPMemo
-        AlignWithMargins = True
-        Left = 3
-        Top = 44
-        Width = 1183
-        Height = 698
-        FluentUIOpaque = False
-        Options.NormalColor = clWindow
-        Options.HotColor = clWindow
-        Options.FocusedColor = clWindow
-        Options.DisabledColor = clWindow
-        Options.NormalColorAlpha = 200
-        Options.HotColorAlpha = 255
-        Options.FocusedColorAlpha = 255
-        Options.DisabledColorAlpha = 150
-        Options.FrameNormalColor = clBtnText
-        Options.FrameHotColor = clHighlight
-        Options.FrameFocusedColor = clHighlight
-        Options.FrameDisabledColor = clBtnText
-        Options.FrameWidth = 1
-        Options.FrameNormalColorAlpha = 100
-        Options.FrameHotColorAlpha = 255
-        Options.FrameFocusedColorAlpha = 255
-        Options.FrameDisabledColorAlpha = 50
-        Options.FontNormalColor = clWindowText
-        Options.FontHotColor = clWindowText
-        Options.FontFocusedColor = clWindowText
-        Options.FontDisabledColor = clGrayText
-        Options.ShapeFillGradientAngle = -90
-        Options.ShapeFillGradientBeginColorOffset = 25
-        Options.ShapeFillGradientEndColorOffset = 25
-        Options.ShapeCornerRadius = 0
-        Options.ScaleFrameWidth = False
-        Options.StyleColors = True
-        ScrollBarOptions.BorderWidth = 0
-        ScrollBarOptions.FillColor = clBtnFace
-        ScrollBarOptions.FillColorAlpha = 100
-        ScrollBarOptions.ThumbColor = clWindowText
-        ScrollBarOptions.ThumbColorAlpha = 50
-        ScrollBarOptions.ThumbColorHotAlpha = 100
-        ScrollBarOptions.ThumbColorPressedAlpha = 150
-        ScrollBarOptions.ThumbRounded = False
-        ScrollBarOptions.Position = scgpsbDefault
-        ScrollBarOptions.ThumbChangeSizeEffect = False
-        ScrollBarOptions.Size = 11
-        Align = alClient
-        Color = clBtnFace
-        ContentMarginLeft = 5
-        ContentMarginRight = 5
-        ContentMarginTop = 5
-        ContentMarginBottom = 5
-        Font.Charset = DEFAULT_CHARSET
-        Font.Color = clWindowText
-        Font.Height = -13
-        Font.Name = 'Segoe UI'
-        Font.Style = []
-        HidePromptTextIfFocused = False
-        PromptTextColor = clNone
-        Lines.Strings = (
-          'memLogs')
-        ParentFont = False
-        ScrollBars = ssBoth
-        TabOrder = 0
-        Transparent = False
-      end
-      object scPanel3: TscPanel
+      object pnlLogHeader: TscPanel
         Left = 0
         Top = 0
         Width = 1189
         Height = 41
         Align = alTop
+        Font.Charset = DEFAULT_CHARSET
+        Font.Color = clWindowText
+        Font.Height = -16
+        Font.Name = 'Segoe UI'
+        Font.Style = []
+        ParentFont = False
+        FluentUIOpaque = False
+        TabOrder = 0
+        CustomImageIndex = -1
+        DragForm = False
+        DragTopForm = True
+        StyleKind = scpsPanel
+        ShowCaption = True
+        BorderStyle = scpbsNone
+        WallpaperIndex = -1
+        LightBorderColor = clBtnHighlight
+        ShadowBorderColor = clBtnShadow
+        CaptionGlowEffect.Enabled = False
+        CaptionGlowEffect.Color = clBtnShadow
+        CaptionGlowEffect.AlphaValue = 255
+        CaptionGlowEffect.GlowSize = 7
+        CaptionGlowEffect.Offset = 0
+        CaptionGlowEffect.Intensive = True
+        CaptionGlowEffect.StyleColors = True
+        Color = clBtnFace
+        Caption = #48177#50629' '#47196#44536
+        StorePaintBuffer = False
+        WordWrap = False
+      end
+      object scPanel4: TscPanel
+        Left = 0
+        Top = 745
+        Width = 1189
+        Height = 41
+        Align = alBottom
         FluentUIOpaque = False
         TabOrder = 1
         CustomImageIndex = -1
@@ -735,23 +705,254 @@ object frmMain: TfrmMain
         StorePaintBuffer = False
         WordWrap = False
       end
-      object scPanel4: TscPanel
+      object lvLog: TscListView
         Left = 0
-        Top = 745
+        Top = 41
         Width = 1189
-        Height = 41
-        Align = alBottom
+        Height = 704
+        FluentUIOpaque = False
+        Align = alClient
+        Columns = <
+          item
+            Caption = #49345#53468
+            Width = 70
+          end
+          item
+            AutoSize = True
+            Caption = #49345#49464' '#45236#50857
+          end>
+        ExtendedColumnDraw = False
+        Font.Charset = DEFAULT_CHARSET
+        Font.Color = clWindowText
+        Font.Height = -13
+        Font.Name = #47569#51008' '#44256#46357
+        Font.Style = []
+        ReadOnly = True
+        RowSelect = True
+        ParentFont = False
+        TabOrder = 2
+        ViewStyle = vsReport
+        SelectionStyle = scstStyled
+        ShowFocusRect = True
+        AlternateRow = False
+        GridLines = False
+        DefaultDraw = False
+        SelectionColor = clNone
+        SelectionTextColor = clHighlightText
+        OnDrawItem = lvLogDrawItem
+      end
+    end
+    object pgResult: TscAppPagerPage
+      Left = 180
+      Top = 0
+      Width = 1189
+      Height = 786
+      HorzScrollBar.Tracking = True
+      VertScrollBar.Tracking = True
+      BorderStyle = bsNone
+      DoubleBuffered = True
+      Color = clWindow
+      Font.Charset = DEFAULT_CHARSET
+      Font.Color = clWindowText
+      Font.Height = -15
+      Font.Name = 'Segoe UI'
+      Font.Style = []
+      ParentColor = False
+      ParentDoubleBuffered = False
+      ParentFont = False
+      TabOrder = 3
+      Visible = False
+      WallpaperIndex = -1
+      CustomBackgroundImageIndex = -1
+      FullUpdate = True
+      FluentUIOpaque = False
+      StorePaintBuffer = False
+      MouseWheelSupport = False
+      BackgroundStyle = scsbsFormBackground
+      DesignSize = (
+        1189
+        786)
+      object btnCancel: TButton
+        Left = 2729
+        Top = 1522
+        Width = 75
+        Height = 25
+        Anchors = [akRight, akBottom]
+        Caption = #48177#50629' '#51473#51648
+        TabOrder = 0
+        OnClick = btnBackupStartClick
+      end
+      object pnlBackupResult: TPanel
+        Left = 0
+        Top = 489
+        Width = 1189
+        Height = 297
+        Align = alClient
+        BevelOuter = bvNone
+        Font.Charset = DEFAULT_CHARSET
+        Font.Color = clWindowText
+        Font.Height = -13
+        Font.Name = 'Segoe UI'
+        Font.Style = []
+        ParentFont = False
+        TabOrder = 1
+        object lblResultFileCount: TLabel
+          Left = 24
+          Top = 23
+          Width = 102
+          Height = 17
+          Caption = 'lblResultFileCount'
+          Font.Charset = DEFAULT_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -13
+          Font.Name = 'Segoe UI'
+          Font.Style = []
+          ParentFont = False
+        end
+        object lblResultFailCount: TLabel
+          Left = 24
+          Top = 46
+          Width = 102
+          Height = 17
+          Caption = 'lblResultFailCount'
+          Font.Charset = DEFAULT_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -13
+          Font.Name = 'Segoe UI'
+          Font.Style = []
+          ParentFont = False
+        end
+        object lblResultTotalSize: TLabel
+          Left = 24
+          Top = 69
+          Width = 100
+          Height = 17
+          Caption = 'lblResultTotalSize'
+          Font.Charset = DEFAULT_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -13
+          Font.Name = 'Segoe UI'
+          Font.Style = []
+          ParentFont = False
+        end
+        object lblResultTime: TLabel
+          Left = 24
+          Top = 115
+          Width = 77
+          Height = 17
+          Caption = 'lblResultTime'
+          Font.Charset = DEFAULT_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -13
+          Font.Name = 'Segoe UI'
+          Font.Style = []
+          ParentFont = False
+        end
+        object lblResultAvgSpeed: TLabel
+          Left = 24
+          Top = 92
+          Width = 108
+          Height = 17
+          Caption = 'lblResultAvgSpeed'
+          Font.Charset = DEFAULT_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -13
+          Font.Name = 'Segoe UI'
+          Font.Style = []
+          ParentFont = False
+        end
+        object lblFinalStatus: TLabel
+          Left = 388
+          Top = 286
+          Width = 92
+          Height = 21
+          Caption = 'lblFinalStatus'
+          Font.Charset = DEFAULT_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -16
+          Font.Name = 'Segoe UI'
+          Font.Style = []
+          ParentFont = False
+        end
+        object lblSummary: TscLabel
+          Left = 24
+          Top = 160
+          Width = 68
+          Height = 17
+          FluentUIOpaque = False
+          TabOrder = 0
+          DragForm = False
+          DragTopForm = True
+          GlowEffect.Enabled = False
+          GlowEffect.Color = clBtnShadow
+          GlowEffect.AlphaValue = 255
+          GlowEffect.GlowSize = 7
+          GlowEffect.Offset = 0
+          GlowEffect.Intensive = True
+          GlowEffect.StyleColors = True
+          AutoSize = True
+          UseFontColorToStyleColor = False
+          Caption = 'lblSummary'
+        end
+        object lblETA: TscLabel
+          Left = 24
+          Top = 192
+          Width = 35
+          Height = 17
+          FluentUIOpaque = False
+          TabOrder = 1
+          DragForm = False
+          DragTopForm = True
+          GlowEffect.Enabled = False
+          GlowEffect.Color = clBtnShadow
+          GlowEffect.AlphaValue = 255
+          GlowEffect.GlowSize = 7
+          GlowEffect.Offset = 0
+          GlowEffect.Intensive = True
+          GlowEffect.StyleColors = True
+          AutoSize = True
+          UseFontColorToStyleColor = False
+          Caption = 'lblETA'
+        end
+      end
+      object pnlResultHeader: TscGPPanel
+        Left = 0
+        Top = 0
+        Width = 1189
+        Height = 65
+        Align = alTop
+        Font.Charset = DEFAULT_CHARSET
+        Font.Color = clWindowText
+        Font.Height = -19
+        Font.Name = 'Segoe UI'
+        Font.Style = [fsBold]
+        ParentFont = False
         FluentUIOpaque = False
         TabOrder = 2
+        BlurBackground = False
+        BlurBackgroundAmount = 5
+        BackgroundStyle = gppbsColor
+        ContentMarginLeft = 0
+        ContentMarginRight = 0
+        ContentMarginTop = 0
+        ContentMarginBottom = 0
         CustomImageIndex = -1
         DragForm = False
         DragTopForm = True
-        StyleKind = scpsPanel
-        ShowCaption = False
-        BorderStyle = scpbsNone
-        WallpaperIndex = -1
-        LightBorderColor = clBtnHighlight
-        ShadowBorderColor = clBtnShadow
+        DrawTextMode = scdtmGDI
+        FillGradientAngle = 90
+        FillGradientBeginAlpha = 255
+        FillGradientEndAlpha = 255
+        FillGradientBeginColorOffset = 25
+        FillGradientEndColorOffset = 25
+        FrameWidth = 0
+        FillColor = clBtnFace
+        FillColorAlpha = 150
+        FillColor2 = clNone
+        FrameColor = clBtnShadow
+        FrameColorAlpha = 255
+        FrameRadius = 0
+        ShowCaption = True
         CaptionGlowEffect.Enabled = False
         CaptionGlowEffect.Color = clBtnShadow
         CaptionGlowEffect.AlphaValue = 255
@@ -760,9 +961,395 @@ object frmMain: TfrmMain
         CaptionGlowEffect.Intensive = True
         CaptionGlowEffect.StyleColors = True
         Color = clBtnFace
-        Caption = 'scPanel3'
-        StorePaintBuffer = False
+        Caption = #48177#50629' '#51473#51077#45768#45796'...'
+        TransparentBackground = True
+        StorePaintBuffer = True
+        Sizeable = False
+        WallpaperIndex = -1
         WordWrap = False
+      end
+      object pnkProgressBoard: TPanel
+        Left = 0
+        Top = 65
+        Width = 1189
+        Height = 176
+        Align = alTop
+        BevelOuter = bvNone
+        Font.Charset = DEFAULT_CHARSET
+        Font.Color = clWindowText
+        Font.Height = -15
+        Font.Name = 'Segoe UI'
+        Font.Style = []
+        ParentFont = False
+        TabOrder = 3
+        object lblSourcePath: TscLabel
+          Left = 27
+          Top = 72
+          Width = 77
+          Height = 15
+          Font.Charset = DEFAULT_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -12
+          Font.Name = 'Segoe UI'
+          Font.Style = [fsBold]
+          ParentFont = False
+          FluentUIOpaque = False
+          TabOrder = 0
+          DragForm = False
+          DragTopForm = True
+          GlowEffect.Enabled = False
+          GlowEffect.Color = clBtnShadow
+          GlowEffect.AlphaValue = 255
+          GlowEffect.GlowSize = 7
+          GlowEffect.Offset = 0
+          GlowEffect.Intensive = True
+          GlowEffect.StyleColors = True
+          AutoSize = True
+          UseFontColorToStyleColor = False
+          Caption = 'lblSourcePath'
+        end
+        object lblTargetPath: TscLabel
+          Left = 27
+          Top = 93
+          Width = 74
+          Height = 15
+          Font.Charset = DEFAULT_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -12
+          Font.Name = 'Segoe UI'
+          Font.Style = [fsBold]
+          ParentFont = False
+          FluentUIOpaque = False
+          TabOrder = 1
+          DragForm = False
+          DragTopForm = True
+          GlowEffect.Enabled = False
+          GlowEffect.Color = clBtnShadow
+          GlowEffect.AlphaValue = 255
+          GlowEffect.GlowSize = 7
+          GlowEffect.Offset = 0
+          GlowEffect.Intensive = True
+          GlowEffect.StyleColors = True
+          AutoSize = True
+          UseFontColorToStyleColor = False
+          Caption = 'lblTargetPath'
+        end
+      end
+      object rbExit: TscCheckBox
+        Left = 719
+        Top = 653
+        Width = 132
+        Height = 35
+        Font.Charset = DEFAULT_CHARSET
+        Font.Color = clWindowText
+        Font.Height = -13
+        Font.Name = 'Segoe UI'
+        Font.Style = []
+        ParentFont = False
+        FluentUIOpaque = False
+        TabOrder = 4
+        TabStop = True
+        CustomCheckedImageIndex = -1
+        CustomCheckedImageHotIndex = -1
+        CustomCheckedImagePressedIndex = -1
+        CustomCheckedImageDisabledIndex = -1
+        CustomUnCheckedImageIndex = -1
+        CustomUnCheckedImageHotIndex = -1
+        CustomUnCheckedImagePressedIndex = -1
+        CustomUnCheckedImageDisabledIndex = -1
+        CustomGrayedImageIndex = -1
+        CustomGrayedImageHotIndex = -1
+        CustomGrayedImagePressedIndex = -1
+        CustomGrayedImageDisabledIndex = -1
+        UseFontColorToStyleColor = False
+        Animation = False
+        Caption = #54532#47196#44536#47016' '#51333#47308
+        CanFocused = True
+        Spacing = 1
+        Layout = blGlyphLeft
+        ImageIndex = -1
+        GlowEffect.Enabled = False
+        GlowEffect.Color = clHighlight
+        GlowEffect.AlphaValue = 255
+        GlowEffect.GlowSize = 7
+        GlowEffect.Offset = 0
+        GlowEffect.Intensive = True
+        GlowEffect.StyleColors = True
+        GlowEffect.HotColor = clNone
+        GlowEffect.PressedColor = clNone
+        GlowEffect.FocusedColor = clNone
+        GlowEffect.PressedGlowSize = 7
+        GlowEffect.PressedAlphaValue = 255
+        GlowEffect.States = [scsHot, scsPressed, scsFocused]
+        ImageGlow = True
+        Checked = False
+        ShowFocusRect = True
+      end
+      object rbPowerOff: TscCheckBox
+        Left = 719
+        Top = 595
+        Width = 100
+        Height = 35
+        Font.Charset = DEFAULT_CHARSET
+        Font.Color = clWindowText
+        Font.Height = -13
+        Font.Name = 'Segoe UI'
+        Font.Style = []
+        ParentFont = False
+        FluentUIOpaque = False
+        TabOrder = 5
+        TabStop = True
+        CustomCheckedImageIndex = -1
+        CustomCheckedImageHotIndex = -1
+        CustomCheckedImagePressedIndex = -1
+        CustomCheckedImageDisabledIndex = -1
+        CustomUnCheckedImageIndex = -1
+        CustomUnCheckedImageHotIndex = -1
+        CustomUnCheckedImagePressedIndex = -1
+        CustomUnCheckedImageDisabledIndex = -1
+        CustomGrayedImageIndex = -1
+        CustomGrayedImageHotIndex = -1
+        CustomGrayedImagePressedIndex = -1
+        CustomGrayedImageDisabledIndex = -1
+        UseFontColorToStyleColor = False
+        Animation = False
+        Caption = #49884#49828#53596' '#51333#47308
+        CanFocused = True
+        Spacing = 1
+        Layout = blGlyphLeft
+        ImageIndex = -1
+        GlowEffect.Enabled = False
+        GlowEffect.Color = clHighlight
+        GlowEffect.AlphaValue = 255
+        GlowEffect.GlowSize = 7
+        GlowEffect.Offset = 0
+        GlowEffect.Intensive = True
+        GlowEffect.StyleColors = True
+        GlowEffect.HotColor = clNone
+        GlowEffect.PressedColor = clNone
+        GlowEffect.FocusedColor = clNone
+        GlowEffect.PressedGlowSize = 7
+        GlowEffect.PressedAlphaValue = 255
+        GlowEffect.States = [scsHot, scsPressed, scsFocused]
+        ImageGlow = True
+        Checked = False
+        ShowFocusRect = True
+      end
+      object rbReBoot: TscCheckBox
+        Left = 719
+        Top = 625
+        Width = 157
+        Height = 35
+        Font.Charset = DEFAULT_CHARSET
+        Font.Color = clWindowText
+        Font.Height = -13
+        Font.Name = 'Segoe UI'
+        Font.Style = []
+        ParentFont = False
+        FluentUIOpaque = False
+        TabOrder = 6
+        TabStop = True
+        CustomCheckedImageIndex = -1
+        CustomCheckedImageHotIndex = -1
+        CustomCheckedImagePressedIndex = -1
+        CustomCheckedImageDisabledIndex = -1
+        CustomUnCheckedImageIndex = -1
+        CustomUnCheckedImageHotIndex = -1
+        CustomUnCheckedImagePressedIndex = -1
+        CustomUnCheckedImageDisabledIndex = -1
+        CustomGrayedImageIndex = -1
+        CustomGrayedImageHotIndex = -1
+        CustomGrayedImagePressedIndex = -1
+        CustomGrayedImageDisabledIndex = -1
+        UseFontColorToStyleColor = False
+        Animation = False
+        Caption = #49884#49828#53596' '#51116#49884#51089
+        CanFocused = True
+        Spacing = 1
+        Layout = blGlyphLeft
+        ImageIndex = -1
+        GlowEffect.Enabled = False
+        GlowEffect.Color = clHighlight
+        GlowEffect.AlphaValue = 255
+        GlowEffect.GlowSize = 7
+        GlowEffect.Offset = 0
+        GlowEffect.Intensive = True
+        GlowEffect.StyleColors = True
+        GlowEffect.HotColor = clNone
+        GlowEffect.PressedColor = clNone
+        GlowEffect.FocusedColor = clNone
+        GlowEffect.PressedGlowSize = 7
+        GlowEffect.PressedAlphaValue = 255
+        GlowEffect.States = [scsHot, scsPressed, scsFocused]
+        ImageGlow = True
+        Checked = False
+        ShowFocusRect = True
+      end
+      object Panel4: TPanel
+        Left = 0
+        Top = 241
+        Width = 1189
+        Height = 248
+        Align = alTop
+        TabOrder = 7
+        object pbTotal: TscGPProgressBar
+          Left = 28
+          Top = 125
+          Width = 792
+          Height = 8
+          FluentUIOpaque = False
+          TabOrder = 0
+          Vertical = False
+          AnimationMode = False
+          Active = False
+          TransparentBackground = True
+          FrameAlpha = 125
+          ProgressAlpha = 255
+          FrameColor = clBtnShadow
+          ProgressColor = clHighlight
+          MinValue = 0
+          MaxValue = 100
+          Value = 5
+        end
+        object lblPercent: TscLabel
+          Left = 27
+          Top = 92
+          Width = 86
+          Height = 28
+          Font.Charset = DEFAULT_CHARSET
+          Font.Color = clChocolate
+          Font.Height = -20
+          Font.Name = 'Segoe UI'
+          Font.Style = []
+          ParentFont = False
+          FluentUIOpaque = False
+          TabOrder = 1
+          StyleElements = [seClient, seBorder]
+          DragForm = False
+          DragTopForm = True
+          GlowEffect.Enabled = False
+          GlowEffect.Color = clBtnShadow
+          GlowEffect.AlphaValue = 255
+          GlowEffect.GlowSize = 7
+          GlowEffect.Offset = 0
+          GlowEffect.Intensive = True
+          GlowEffect.StyleColors = True
+          AutoSize = True
+          UseFontColorToStyleColor = False
+          Caption = 'lblPercent'
+        end
+        object lblCopySpeed: TscLabel
+          Left = 27
+          Top = 135
+          Width = 93
+          Height = 20
+          Font.Charset = DEFAULT_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Segoe UI'
+          Font.Style = []
+          ParentFont = False
+          FluentUIOpaque = False
+          TabOrder = 2
+          DragForm = False
+          DragTopForm = True
+          GlowEffect.Enabled = False
+          GlowEffect.Color = clBtnShadow
+          GlowEffect.AlphaValue = 255
+          GlowEffect.GlowSize = 7
+          GlowEffect.Offset = 0
+          GlowEffect.Intensive = True
+          GlowEffect.StyleColors = True
+          AutoSize = True
+          UseFontColorToStyleColor = False
+          Caption = 'lblCopySpeed'
+        end
+        object lblRemainTime: TscLabel
+          Left = 156
+          Top = 135
+          Width = 100
+          Height = 20
+          Font.Charset = DEFAULT_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Segoe UI'
+          Font.Style = []
+          ParentFont = False
+          FluentUIOpaque = False
+          TabOrder = 3
+          DragForm = False
+          DragTopForm = True
+          GlowEffect.Enabled = False
+          GlowEffect.Color = clBtnShadow
+          GlowEffect.AlphaValue = 255
+          GlowEffect.GlowSize = 7
+          GlowEffect.Offset = 0
+          GlowEffect.Intensive = True
+          GlowEffect.StyleColors = True
+          AutoSize = True
+          UseFontColorToStyleColor = False
+          Caption = 'lblRemainTime'
+        end
+        object btnCancelBackup: TButton
+          Left = 728
+          Top = 94
+          Width = 75
+          Height = 25
+          Caption = #48177#50629' '#52712#49548
+          Font.Charset = DEFAULT_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -13
+          Font.Name = 'Segoe UI'
+          Font.Style = []
+          ParentFont = False
+          TabOrder = 4
+          OnClick = btnCancelBackupClick
+        end
+        object pbFile: TscGPProgressBar
+          Left = 28
+          Top = 65
+          Width = 792
+          Height = 6
+          FluentUIOpaque = False
+          TabOrder = 5
+          Vertical = False
+          AnimationMode = False
+          Active = False
+          TransparentBackground = True
+          FrameAlpha = 125
+          ProgressAlpha = 255
+          FrameColor = clBtnShadow
+          ProgressColor = clHighlight
+          MinValue = 0
+          MaxValue = 100
+          Value = 5
+        end
+        object lblCurrentFile: TscLabel
+          Left = 27
+          Top = 33
+          Width = 76
+          Height = 17
+          Font.Charset = DEFAULT_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -13
+          Font.Name = 'Segoe UI'
+          Font.Style = []
+          ParentFont = False
+          FluentUIOpaque = False
+          TabOrder = 6
+          DragForm = False
+          DragTopForm = True
+          GlowEffect.Enabled = False
+          GlowEffect.Color = clBtnShadow
+          GlowEffect.AlphaValue = 255
+          GlowEffect.GlowSize = 7
+          GlowEffect.Offset = 0
+          GlowEffect.Intensive = True
+          GlowEffect.StyleColors = True
+          AutoSize = True
+          UseFontColorToStyleColor = False
+          Caption = 'lblCurrentFile'
+        end
       end
     end
     object pgSelect: TscAppPagerPage
@@ -782,7 +1369,6 @@ object frmMain: TfrmMain
       ParentColor = False
       ParentFont = False
       TabOrder = 1
-      Visible = False
       OnEnter = pgSelectEnter
       WallpaperIndex = -1
       CustomBackgroundImageIndex = -1
@@ -833,7 +1419,6 @@ object frmMain: TfrmMain
           UpperLeftControls = (
             vstFolders)
           LowerRightControls = (
-            scShellListView1
             scShellComboBox1)
           object vstFolders: TVirtualStringTree
             Left = 0
@@ -883,31 +1468,6 @@ object frmMain: TfrmMain
                 Width = 100
               end>
           end
-          object scShellListView1: TscShellListView
-            Left = 0
-            Top = 24
-            Width = 591
-            Height = 381
-            FluentUIOpaque = False
-            Mask = '*.*|*.*'
-            SelectionStyle = scstStyled
-            SelectionColor = clNone
-            SelectionTextColor = clHighlightText
-            ShowFocusRect = False
-            AlternateRow = False
-            GridLines = False
-            DefaultDraw = False
-            ObjectTypes = [otFolders, otNonFolders]
-            Root = 'C:\'
-            ShellComboBox = scShellComboBox1
-            Sorted = True
-            Align = alClient
-            DoubleBuffered = True
-            ReadOnly = False
-            HideSelection = False
-            TabOrder = 0
-            ViewStyle = vsReport
-          end
           object scShellComboBox1: TscShellComboBox
             Left = 0
             Top = 0
@@ -921,10 +1481,9 @@ object frmMain: TfrmMain
             ShowFocusRect = True
             Align = alTop
             Root = 'C:\'
-            ShellListView = scShellListView1
             UseShellImages = True
             DropDownCount = 20
-            TabOrder = 1
+            TabOrder = 0
           end
         end
       end
@@ -1833,618 +2392,6 @@ object frmMain: TfrmMain
         end
       end
     end
-    object pgResult: TscAppPagerPage
-      Left = 180
-      Top = 0
-      Width = 1189
-      Height = 786
-      HorzScrollBar.Tracking = True
-      VertScrollBar.Tracking = True
-      BorderStyle = bsNone
-      DoubleBuffered = True
-      Color = clWindow
-      Font.Charset = DEFAULT_CHARSET
-      Font.Color = clWindowText
-      Font.Height = -15
-      Font.Name = 'Segoe UI'
-      Font.Style = []
-      ParentColor = False
-      ParentDoubleBuffered = False
-      ParentFont = False
-      TabOrder = 3
-      WallpaperIndex = -1
-      CustomBackgroundImageIndex = -1
-      FullUpdate = True
-      FluentUIOpaque = False
-      StorePaintBuffer = False
-      MouseWheelSupport = False
-      BackgroundStyle = scsbsFormBackground
-      DesignSize = (
-        1189
-        786)
-      object btnCancel: TButton
-        Left = 2729
-        Top = 1522
-        Width = 75
-        Height = 25
-        Anchors = [akRight, akBottom]
-        Caption = #48177#50629' '#51473#51648
-        TabOrder = 0
-        OnClick = btnBackupStartClick
-      end
-      object pnlBackupResult: TPanel
-        Left = 0
-        Top = 489
-        Width = 1189
-        Height = 297
-        Align = alClient
-        BevelOuter = bvNone
-        Font.Charset = DEFAULT_CHARSET
-        Font.Color = clWindowText
-        Font.Height = -13
-        Font.Name = 'Segoe UI'
-        Font.Style = []
-        ParentFont = False
-        TabOrder = 1
-        ExplicitTop = 496
-        ExplicitHeight = 290
-        object lblResultFileCount: TLabel
-          Left = 24
-          Top = 23
-          Width = 102
-          Height = 17
-          Caption = 'lblResultFileCount'
-          Font.Charset = DEFAULT_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -13
-          Font.Name = 'Segoe UI'
-          Font.Style = []
-          ParentFont = False
-        end
-        object lblResultFailCount: TLabel
-          Left = 24
-          Top = 46
-          Width = 102
-          Height = 17
-          Caption = 'lblResultFailCount'
-          Font.Charset = DEFAULT_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -13
-          Font.Name = 'Segoe UI'
-          Font.Style = []
-          ParentFont = False
-        end
-        object lblResultTotalSize: TLabel
-          Left = 24
-          Top = 69
-          Width = 100
-          Height = 17
-          Caption = 'lblResultTotalSize'
-          Font.Charset = DEFAULT_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -13
-          Font.Name = 'Segoe UI'
-          Font.Style = []
-          ParentFont = False
-        end
-        object lblResultTime: TLabel
-          Left = 24
-          Top = 115
-          Width = 77
-          Height = 17
-          Caption = 'lblResultTime'
-          Font.Charset = DEFAULT_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -13
-          Font.Name = 'Segoe UI'
-          Font.Style = []
-          ParentFont = False
-        end
-        object lblResultAvgSpeed: TLabel
-          Left = 24
-          Top = 92
-          Width = 108
-          Height = 17
-          Caption = 'lblResultAvgSpeed'
-          Font.Charset = DEFAULT_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -13
-          Font.Name = 'Segoe UI'
-          Font.Style = []
-          ParentFont = False
-        end
-        object lblFinalStatus: TLabel
-          Left = 388
-          Top = 286
-          Width = 92
-          Height = 21
-          Caption = 'lblFinalStatus'
-          Font.Charset = DEFAULT_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -16
-          Font.Name = 'Segoe UI'
-          Font.Style = []
-          ParentFont = False
-        end
-        object lblSummary: TscLabel
-          Left = 24
-          Top = 160
-          Width = 68
-          Height = 17
-          FluentUIOpaque = False
-          TabOrder = 0
-          DragForm = False
-          DragTopForm = True
-          GlowEffect.Enabled = False
-          GlowEffect.Color = clBtnShadow
-          GlowEffect.AlphaValue = 255
-          GlowEffect.GlowSize = 7
-          GlowEffect.Offset = 0
-          GlowEffect.Intensive = True
-          GlowEffect.StyleColors = True
-          AutoSize = True
-          UseFontColorToStyleColor = False
-          Caption = 'lblSummary'
-        end
-        object lblETA: TscLabel
-          Left = 24
-          Top = 192
-          Width = 35
-          Height = 17
-          FluentUIOpaque = False
-          TabOrder = 1
-          DragForm = False
-          DragTopForm = True
-          GlowEffect.Enabled = False
-          GlowEffect.Color = clBtnShadow
-          GlowEffect.AlphaValue = 255
-          GlowEffect.GlowSize = 7
-          GlowEffect.Offset = 0
-          GlowEffect.Intensive = True
-          GlowEffect.StyleColors = True
-          AutoSize = True
-          UseFontColorToStyleColor = False
-          Caption = 'lblETA'
-        end
-      end
-      object scGPPanel1: TscGPPanel
-        Left = 0
-        Top = 0
-        Width = 1189
-        Height = 65
-        Align = alTop
-        Font.Charset = DEFAULT_CHARSET
-        Font.Color = clWindowText
-        Font.Height = -19
-        Font.Name = 'Segoe UI'
-        Font.Style = [fsBold]
-        ParentFont = False
-        FluentUIOpaque = False
-        TabOrder = 2
-        BlurBackground = False
-        BlurBackgroundAmount = 5
-        BackgroundStyle = gppbsColor
-        ContentMarginLeft = 0
-        ContentMarginRight = 0
-        ContentMarginTop = 0
-        ContentMarginBottom = 0
-        CustomImageIndex = -1
-        DragForm = False
-        DragTopForm = True
-        DrawTextMode = scdtmGDI
-        FillGradientAngle = 90
-        FillGradientBeginAlpha = 255
-        FillGradientEndAlpha = 255
-        FillGradientBeginColorOffset = 25
-        FillGradientEndColorOffset = 25
-        FrameWidth = 0
-        FillColor = clBtnFace
-        FillColorAlpha = 150
-        FillColor2 = clNone
-        FrameColor = clBtnShadow
-        FrameColorAlpha = 255
-        FrameRadius = 0
-        ShowCaption = True
-        CaptionGlowEffect.Enabled = False
-        CaptionGlowEffect.Color = clBtnShadow
-        CaptionGlowEffect.AlphaValue = 255
-        CaptionGlowEffect.GlowSize = 7
-        CaptionGlowEffect.Offset = 0
-        CaptionGlowEffect.Intensive = True
-        CaptionGlowEffect.StyleColors = True
-        Color = clBtnFace
-        Caption = #48177#50629' '#51473#51077#45768#45796'...'
-        TransparentBackground = True
-        StorePaintBuffer = True
-        Sizeable = False
-        WallpaperIndex = -1
-        WordWrap = False
-      end
-      object pnkProgressBoard: TPanel
-        Left = 0
-        Top = 65
-        Width = 1189
-        Height = 176
-        Align = alTop
-        BevelOuter = bvNone
-        Font.Charset = DEFAULT_CHARSET
-        Font.Color = clWindowText
-        Font.Height = -15
-        Font.Name = 'Segoe UI'
-        Font.Style = []
-        ParentFont = False
-        TabOrder = 3
-        ExplicitTop = 59
-        object lblSourcePath: TscLabel
-          Left = 27
-          Top = 72
-          Width = 77
-          Height = 15
-          Font.Charset = DEFAULT_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -12
-          Font.Name = 'Segoe UI'
-          Font.Style = [fsBold]
-          ParentFont = False
-          FluentUIOpaque = False
-          TabOrder = 0
-          DragForm = False
-          DragTopForm = True
-          GlowEffect.Enabled = False
-          GlowEffect.Color = clBtnShadow
-          GlowEffect.AlphaValue = 255
-          GlowEffect.GlowSize = 7
-          GlowEffect.Offset = 0
-          GlowEffect.Intensive = True
-          GlowEffect.StyleColors = True
-          AutoSize = True
-          UseFontColorToStyleColor = False
-          Caption = 'lblSourcePath'
-        end
-        object lblTargetPath: TscLabel
-          Left = 27
-          Top = 93
-          Width = 74
-          Height = 15
-          Font.Charset = DEFAULT_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -12
-          Font.Name = 'Segoe UI'
-          Font.Style = [fsBold]
-          ParentFont = False
-          FluentUIOpaque = False
-          TabOrder = 1
-          DragForm = False
-          DragTopForm = True
-          GlowEffect.Enabled = False
-          GlowEffect.Color = clBtnShadow
-          GlowEffect.AlphaValue = 255
-          GlowEffect.GlowSize = 7
-          GlowEffect.Offset = 0
-          GlowEffect.Intensive = True
-          GlowEffect.StyleColors = True
-          AutoSize = True
-          UseFontColorToStyleColor = False
-          Caption = 'lblTargetPath'
-        end
-      end
-      object rbExit: TscCheckBox
-        Left = 719
-        Top = 653
-        Width = 132
-        Height = 35
-        Font.Charset = DEFAULT_CHARSET
-        Font.Color = clWindowText
-        Font.Height = -13
-        Font.Name = 'Segoe UI'
-        Font.Style = []
-        ParentFont = False
-        FluentUIOpaque = False
-        TabOrder = 4
-        TabStop = True
-        CustomCheckedImageIndex = -1
-        CustomCheckedImageHotIndex = -1
-        CustomCheckedImagePressedIndex = -1
-        CustomCheckedImageDisabledIndex = -1
-        CustomUnCheckedImageIndex = -1
-        CustomUnCheckedImageHotIndex = -1
-        CustomUnCheckedImagePressedIndex = -1
-        CustomUnCheckedImageDisabledIndex = -1
-        CustomGrayedImageIndex = -1
-        CustomGrayedImageHotIndex = -1
-        CustomGrayedImagePressedIndex = -1
-        CustomGrayedImageDisabledIndex = -1
-        UseFontColorToStyleColor = False
-        Animation = False
-        Caption = #54532#47196#44536#47016' '#51333#47308
-        CanFocused = True
-        Spacing = 1
-        Layout = blGlyphLeft
-        ImageIndex = -1
-        GlowEffect.Enabled = False
-        GlowEffect.Color = clHighlight
-        GlowEffect.AlphaValue = 255
-        GlowEffect.GlowSize = 7
-        GlowEffect.Offset = 0
-        GlowEffect.Intensive = True
-        GlowEffect.StyleColors = True
-        GlowEffect.HotColor = clNone
-        GlowEffect.PressedColor = clNone
-        GlowEffect.FocusedColor = clNone
-        GlowEffect.PressedGlowSize = 7
-        GlowEffect.PressedAlphaValue = 255
-        GlowEffect.States = [scsHot, scsPressed, scsFocused]
-        ImageGlow = True
-        Checked = False
-        ShowFocusRect = True
-      end
-      object rbPowerOff: TscCheckBox
-        Left = 719
-        Top = 595
-        Width = 100
-        Height = 35
-        Font.Charset = DEFAULT_CHARSET
-        Font.Color = clWindowText
-        Font.Height = -13
-        Font.Name = 'Segoe UI'
-        Font.Style = []
-        ParentFont = False
-        FluentUIOpaque = False
-        TabOrder = 5
-        TabStop = True
-        CustomCheckedImageIndex = -1
-        CustomCheckedImageHotIndex = -1
-        CustomCheckedImagePressedIndex = -1
-        CustomCheckedImageDisabledIndex = -1
-        CustomUnCheckedImageIndex = -1
-        CustomUnCheckedImageHotIndex = -1
-        CustomUnCheckedImagePressedIndex = -1
-        CustomUnCheckedImageDisabledIndex = -1
-        CustomGrayedImageIndex = -1
-        CustomGrayedImageHotIndex = -1
-        CustomGrayedImagePressedIndex = -1
-        CustomGrayedImageDisabledIndex = -1
-        UseFontColorToStyleColor = False
-        Animation = False
-        Caption = #49884#49828#53596' '#51333#47308
-        CanFocused = True
-        Spacing = 1
-        Layout = blGlyphLeft
-        ImageIndex = -1
-        GlowEffect.Enabled = False
-        GlowEffect.Color = clHighlight
-        GlowEffect.AlphaValue = 255
-        GlowEffect.GlowSize = 7
-        GlowEffect.Offset = 0
-        GlowEffect.Intensive = True
-        GlowEffect.StyleColors = True
-        GlowEffect.HotColor = clNone
-        GlowEffect.PressedColor = clNone
-        GlowEffect.FocusedColor = clNone
-        GlowEffect.PressedGlowSize = 7
-        GlowEffect.PressedAlphaValue = 255
-        GlowEffect.States = [scsHot, scsPressed, scsFocused]
-        ImageGlow = True
-        Checked = False
-        ShowFocusRect = True
-      end
-      object rbReBoot: TscCheckBox
-        Left = 719
-        Top = 625
-        Width = 157
-        Height = 35
-        Font.Charset = DEFAULT_CHARSET
-        Font.Color = clWindowText
-        Font.Height = -13
-        Font.Name = 'Segoe UI'
-        Font.Style = []
-        ParentFont = False
-        FluentUIOpaque = False
-        TabOrder = 6
-        TabStop = True
-        CustomCheckedImageIndex = -1
-        CustomCheckedImageHotIndex = -1
-        CustomCheckedImagePressedIndex = -1
-        CustomCheckedImageDisabledIndex = -1
-        CustomUnCheckedImageIndex = -1
-        CustomUnCheckedImageHotIndex = -1
-        CustomUnCheckedImagePressedIndex = -1
-        CustomUnCheckedImageDisabledIndex = -1
-        CustomGrayedImageIndex = -1
-        CustomGrayedImageHotIndex = -1
-        CustomGrayedImagePressedIndex = -1
-        CustomGrayedImageDisabledIndex = -1
-        UseFontColorToStyleColor = False
-        Animation = False
-        Caption = #49884#49828#53596' '#51116#49884#51089
-        CanFocused = True
-        Spacing = 1
-        Layout = blGlyphLeft
-        ImageIndex = -1
-        GlowEffect.Enabled = False
-        GlowEffect.Color = clHighlight
-        GlowEffect.AlphaValue = 255
-        GlowEffect.GlowSize = 7
-        GlowEffect.Offset = 0
-        GlowEffect.Intensive = True
-        GlowEffect.StyleColors = True
-        GlowEffect.HotColor = clNone
-        GlowEffect.PressedColor = clNone
-        GlowEffect.FocusedColor = clNone
-        GlowEffect.PressedGlowSize = 7
-        GlowEffect.PressedAlphaValue = 255
-        GlowEffect.States = [scsHot, scsPressed, scsFocused]
-        ImageGlow = True
-        Checked = False
-        ShowFocusRect = True
-      end
-      object Panel4: TPanel
-        Left = 0
-        Top = 241
-        Width = 1189
-        Height = 248
-        Align = alTop
-        TabOrder = 7
-        object pbTotal: TscGPProgressBar
-          Left = 27
-          Top = 125
-          Width = 792
-          Height = 6
-          FluentUIOpaque = False
-          TabOrder = 0
-          Vertical = False
-          AnimationMode = False
-          Active = False
-          TransparentBackground = True
-          FrameAlpha = 125
-          ProgressAlpha = 255
-          FrameColor = clBtnShadow
-          ProgressColor = clHighlight
-          MinValue = 0
-          MaxValue = 100
-          Value = 5
-        end
-        object lblPercent: TscLabel
-          Left = 27
-          Top = 92
-          Width = 86
-          Height = 28
-          Font.Charset = DEFAULT_CHARSET
-          Font.Color = clChocolate
-          Font.Height = -20
-          Font.Name = 'Segoe UI'
-          Font.Style = []
-          ParentFont = False
-          FluentUIOpaque = False
-          TabOrder = 1
-          StyleElements = [seClient, seBorder]
-          DragForm = False
-          DragTopForm = True
-          GlowEffect.Enabled = False
-          GlowEffect.Color = clBtnShadow
-          GlowEffect.AlphaValue = 255
-          GlowEffect.GlowSize = 7
-          GlowEffect.Offset = 0
-          GlowEffect.Intensive = True
-          GlowEffect.StyleColors = True
-          AutoSize = True
-          UseFontColorToStyleColor = False
-          Caption = 'lblPercent'
-        end
-        object lblCopySpeed: TscLabel
-          Left = 27
-          Top = 135
-          Width = 93
-          Height = 20
-          Font.Charset = DEFAULT_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -15
-          Font.Name = 'Segoe UI'
-          Font.Style = []
-          ParentFont = False
-          FluentUIOpaque = False
-          TabOrder = 2
-          DragForm = False
-          DragTopForm = True
-          GlowEffect.Enabled = False
-          GlowEffect.Color = clBtnShadow
-          GlowEffect.AlphaValue = 255
-          GlowEffect.GlowSize = 7
-          GlowEffect.Offset = 0
-          GlowEffect.Intensive = True
-          GlowEffect.StyleColors = True
-          AutoSize = True
-          UseFontColorToStyleColor = False
-          Caption = 'lblCopySpeed'
-        end
-        object lblRemainTime: TscLabel
-          Left = 156
-          Top = 135
-          Width = 100
-          Height = 20
-          Font.Charset = DEFAULT_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -15
-          Font.Name = 'Segoe UI'
-          Font.Style = []
-          ParentFont = False
-          FluentUIOpaque = False
-          TabOrder = 3
-          DragForm = False
-          DragTopForm = True
-          GlowEffect.Enabled = False
-          GlowEffect.Color = clBtnShadow
-          GlowEffect.AlphaValue = 255
-          GlowEffect.GlowSize = 7
-          GlowEffect.Offset = 0
-          GlowEffect.Intensive = True
-          GlowEffect.StyleColors = True
-          AutoSize = True
-          UseFontColorToStyleColor = False
-          Caption = 'lblRemainTime'
-        end
-        object btnCancelBackup: TButton
-          Left = 728
-          Top = 94
-          Width = 75
-          Height = 25
-          Caption = #48177#50629' '#52712#49548
-          Font.Charset = DEFAULT_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -13
-          Font.Name = 'Segoe UI'
-          Font.Style = []
-          ParentFont = False
-          TabOrder = 4
-          OnClick = btnCancelBackupClick
-        end
-        object pbFile: TscGPProgressBar
-          Left = 28
-          Top = 65
-          Width = 792
-          Height = 6
-          FluentUIOpaque = False
-          TabOrder = 5
-          Vertical = False
-          AnimationMode = False
-          Active = False
-          TransparentBackground = True
-          FrameAlpha = 125
-          ProgressAlpha = 255
-          FrameColor = clBtnShadow
-          ProgressColor = clHighlight
-          MinValue = 0
-          MaxValue = 100
-          Value = 5
-        end
-        object lblCurrentFile: TscLabel
-          Left = 27
-          Top = 33
-          Width = 76
-          Height = 17
-          Font.Charset = DEFAULT_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -13
-          Font.Name = 'Segoe UI'
-          Font.Style = []
-          ParentFont = False
-          FluentUIOpaque = False
-          TabOrder = 6
-          DragForm = False
-          DragTopForm = True
-          GlowEffect.Enabled = False
-          GlowEffect.Color = clBtnShadow
-          GlowEffect.AlphaValue = 255
-          GlowEffect.GlowSize = 7
-          GlowEffect.Offset = 0
-          GlowEffect.Intensive = True
-          GlowEffect.StyleColors = True
-          AutoSize = True
-          UseFontColorToStyleColor = False
-          Caption = 'lblCurrentFile'
-        end
-      end
-    end
   end
   object tmGuard: TTimer
     OnTimer = tmGuardTimer
@@ -2491,6 +2438,7 @@ object frmMain: TfrmMain
     Top = 504
   end
   object tmrProgress: TTimer
+    Enabled = False
     Interval = 200
     OnTimer = tmrProgressTimer
     Left = 112

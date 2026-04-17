@@ -6,7 +6,7 @@ uses
   Winapi.Windows, Winapi.Messages, Winapi.ActiveX, WinApi.ShellAPI, WinApi.ShlObj, Winapi.CommCtrl,
 
   System.SysUtils, System.Classes, System.Math, System.StrUtils, System.IniFiles, System.ImageList,  System.IOUtils,
-  System.Generics.Collections, System.Masks,
+  System.Generics.Collections, System.Masks, System.SyncObjs,
 
   Vcl.Graphics, Vcl.Controls, Vcl.Forms, Vcl.Dialogs, Vcl.ComCtrls, Vcl.StdCtrls, Vcl.ExtCtrls,
   Vcl.ImgList, Vcl.WinXPanels, Vcl.Mask, Vcl.Menus, Vcl.WinXCtrls, vcl.Themes, Vcl.Styles,
@@ -24,21 +24,31 @@ const
   WM_START_WARMUP = WM_APP + 101;
 
 type
-  // 스레드와 UI가 공유할 진행 상태 데이터
-  PBackupProgress = ^TBackupProgress;
-  TBackupProgress = record
+  // ★ 포인터와 레코드를 버리고 클래스로 만듭니다!
+  TBackupVault = class
+  public
+    Lock: TCriticalSection; // 자물쇠를 아예 금고 안에 내장
+    LogList: TStringList;   // 로그 장부도 내장
+
     CurrentSource: string;
     CurrentTarget: string;
+
     FileTotalBytes: UInt64;
     FileCopiedBytes: UInt64;
     TotalJobBytes: UInt64;
     TotalCopiedBytes: UInt64;
-    TotalFileCount: Integer;
+
     CopiedFileCount: Integer;
-    FailCount: Integer;       // ★ 추가: 실패 카운트
-    SkipCount: Integer;       // ★ 추가: 스킵(클라우드 등) 카운트
-    IsCancelRequested: Boolean; // 취소 요청 플래그
-    IsFinished: Boolean;        // 작업 완료 플래그
+    FailCount: Integer;
+    SkipCount: Integer;
+
+    IsCancelRequested: Boolean;
+    IsFinished: Boolean;
+
+    constructor Create;
+    destructor Destroy; override;
+    procedure AddLog(const Msg: string); // 로그 추가 전용 안전 함수
+    procedure Reset; // 시작 전 초기화 함수
   end;
 
 type
@@ -46,15 +56,13 @@ type
   private
     FSourcePaths: TStringList;
     FTargetPaths: TStringList;
-    FProgress: PBackupProgress;
-    FLogList: TStringList; // ★ 추가: 로그 장부
-    // 기존에 있던 재귀 함수를 스레드 전용으로 가져옵니다
+    FVault: TBackupVault; // ★ 금고 객체 연결
     procedure DoBackupRecursive(const ASource, ATarget: string);
+  public
+    constructor Create(ASources, ATargets: TStringList; AVault: TBackupVault);
+    destructor Destroy; override;
   protected
     procedure Execute; override;
-  public
-    constructor Create(ASources, ATargets: TStringList; AProgress: PBackupProgress; ALogList: TStringList);
-    destructor Destroy; override;
   end;
 
 type
@@ -72,7 +80,7 @@ type
   TSizeState = (ssUnknown, ssQueued, ssScanning, ssDone, ssDenied, ssError);
 type
   TVSTCheckedEvent = procedure(Sender: TBaseVirtualTree; Node: PVirtualNode) of object;
-
+{
 // API에서 호출하는 콜백 함수 (폼 객체를 lpData로 전달받아 UI를 제어합니다)
 function CopyProgressRoutine(
   TotalFileSize,
@@ -84,7 +92,7 @@ function CopyProgressRoutine(
   hSourceFile: THandle;
   hDestinationFile: THandle;
   lpData: Pointer): DWORD; stdcall;
-
+}
 
 type
   PEntry = ^TEntry;
@@ -157,7 +165,6 @@ type
     pnlPreview: TscGPPanel;
     lvTargetDrives: TListView;
     pgLogs: TscAppPagerPage;
-    MemoLog: TscGPMemo;
     btnCancel: TButton;
     Button1: TButton;
     Button2: TButton;
@@ -167,7 +174,7 @@ type
     lblResultTotalSize: TLabel;
     lblResultTime: TLabel;
     lblResultAvgSpeed: TLabel;
-    scGPPanel1: TscGPPanel;
+    pnlResultHeader: TscGPPanel;
     pnkProgressBoard: TPanel;
     lblSourcePath: TscLabel;
     lblTargetPath: TscLabel;
@@ -218,9 +225,8 @@ type
     lblSelectedSize: TscLabel;
     RzSplitter1: TRzSplitter;
     vstFolders: TVirtualStringTree;
-    scShellListView1: TscShellListView;
     scShellComboBox1: TscShellComboBox;
-    scPanel3: TscPanel;
+    pnlLogHeader: TscPanel;
     scPanel4: TscPanel;
     btnBackupStart: TButton;
     pbFile: TscGPProgressBar;
@@ -228,6 +234,7 @@ type
     lblETA: TscLabel;
     tmrProgress: TTimer;
     lblCurrentFile: TscLabel;
+    lvLog: TscListView;
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
     procedure FormShow(Sender: TObject);
@@ -267,6 +274,8 @@ type
     procedure btnCancelBackupClick(Sender: TObject);
     procedure AppPagerItems0Click(Sender: TObject);
     procedure tmrProgressTimer(Sender: TObject);
+    procedure lvLogDrawItem(Sender: TCustomListView; Item: TListItem;
+      Rect: TRect; State: TOwnerDrawState);
   private
     FWarmupDone: Boolean;
     FDrive: string;
@@ -328,9 +337,13 @@ type
     FCurrentFilePercent: Integer;
     FCurrentTotalPercent: Integer;
 
-    FSharedProgress: TBackupProgress; // UI와 스레드가 공유할 실체
     FBackupThread: TBackupThread;
     FCurrentBackupDest: String;
+
+    FLastLogIndex: Integer; // ★ 추가: 실시간 로그를 그리기 위한 인덱스
+    FSyncLock: TCriticalSection; // ★ 자물쇠 변수 추가
+
+    FVault: TBackupVault; // ★ 이거 딱 하나면 됩니다! 기존 FSharedProgress, FLogList, FSyncLock 모두 삭제!
 
     procedure InitBackupPolicy;
     procedure DoneBackupPolicy;
@@ -392,7 +405,6 @@ type
     function CalcEntryStateFromChildren(AEntry: PEntry): TCheckState;
     procedure UpdateAncestorsFromEntry(AEntry: PEntry);
     procedure GenerateBackupList;
-    procedure DoBackupRecursive(const ASource, ATarget: string);
     procedure GoToPage(APage: TscAppPagerPage);
     procedure LoadTargetDrives;
     procedure WMMoving(var Msg: TMessage); message WM_MOVING;
@@ -432,6 +444,7 @@ type
       TotalPercent: Integer);
     procedure RefreshBackupProgressUI;
 
+
   public
 
   end;
@@ -444,24 +457,66 @@ implementation
 
 {$R *.dfm}
 
-// CopyFileEx가 지속적으로 호출할 콜백 함수 (스레드 내부에서 실행됨)
+{ TBackupVault }
+constructor TBackupVault.Create;
+begin
+  Lock := TCriticalSection.Create;
+  LogList := TStringList.Create;
+end;
+
+destructor TBackupVault.Destroy;
+begin
+  LogList.Free;
+  Lock.Free;
+  inherited;
+end;
+
+procedure TBackupVault.AddLog(const Msg: string);
+begin
+  Lock.Acquire; // 스스로 자물쇠를 잠그고 로그를 씁니다. 안전 100%
+  try
+    LogList.Add(Msg);
+  finally
+    Lock.Release;
+  end;
+end;
+
+procedure TBackupVault.Reset;
+begin
+  Lock.Acquire;
+  try
+    LogList.Clear;
+    CurrentSource := '';
+    CurrentTarget := '';
+    FileTotalBytes := 0; FileCopiedBytes := 0;
+    TotalJobBytes := 0; TotalCopiedBytes := 0;
+    CopiedFileCount := 0; FailCount := 0; SkipCount := 0;
+    IsCancelRequested := False;
+    IsFinished := False;
+  finally
+    Lock.Release;
+  end;
+end;
+
+// =======================================================
+// ★ 콜백 함수도 객체(Vault)를 받도록 수정합니다.
+// =======================================================
 function ThreadCopyProgressRoutine(
   TotalFileSize, TotalBytesTransferred, StreamSize, StreamBytesTransferred: LARGE_INTEGER;
   dwStreamNumber, dwCallbackReason: DWORD;
   hSourceFile, hDestinationFile: THandle;
   lpData: Pointer): DWORD; stdcall;
 var
-  Progress: PBackupProgress;
+  Vault: TBackupVault;
 begin
-  Progress := PBackupProgress(lpData);
+  Vault := TBackupVault(lpData); // 포인터 대신 안전한 객체로 캐스팅
 
-  // 사용자가 취소를 눌렀다면 API에 취소 명령을 내림
-  if Progress^.IsCancelRequested then
+  if Vault.IsCancelRequested then
     Exit(PROGRESS_CANCEL);
 
-  // 현재 파일의 진행 상태 갱신
-  Progress^.FileTotalBytes := TotalFileSize.QuadPart;
-  Progress^.FileCopiedBytes := TotalBytesTransferred.QuadPart;
+  // 진행률 업데이트 (단순 숫자이므로 락 없이도 안전함)
+  Vault.FileTotalBytes := TotalFileSize.QuadPart;
+  Vault.FileCopiedBytes := TotalBytesTransferred.QuadPart;
 
   Result := PROGRESS_CONTINUE;
 end;
@@ -469,17 +524,14 @@ end;
 { TBackupThread }
 
 
-// ★ 기존의 폴더 파고들기 + 방어 코드를 스레드용으로 이식
-constructor TBackupThread.Create(ASources, ATargets: TStringList; AProgress: PBackupProgress; ALogList: TStringList);
+{ TBackupThread }
+constructor TBackupThread.Create(ASources, ATargets: TStringList; AVault: TBackupVault);
 begin
   inherited Create(True);
   FreeOnTerminate := True;
-  FSourcePaths := TStringList.Create;
-  FTargetPaths := TStringList.Create;
-  FSourcePaths.Assign(ASources);
-  FTargetPaths.Assign(ATargets);
-  FProgress := AProgress;
-  FLogList := ALogList; // 메인 폼에서 만든 장부를 받아옴
+  FSourcePaths := TStringList.Create; FSourcePaths.Assign(ASources);
+  FTargetPaths := TStringList.Create; FTargetPaths.Assign(ATargets);
+  FVault := AVault;
 end;
 
 destructor TBackupThread.Destroy;
@@ -496,23 +548,24 @@ var
   FileAttr: Integer;
   pbCancel: BOOL;
 begin
-  if Terminated or FProgress^.IsCancelRequested then Exit;
+  if Terminated or FVault.IsCancelRequested then Exit;
 
   FileAttr := FileGetAttr(ASource);
   if FileAttr = -1 then Exit;
 
   if (FileAttr and faDirectory) <> 0 then
   begin
-    // 클라우드/가짜 파일 건너뛰기
+    // 클라우드 필터링
     if ((FileAttr and $1000) <> 0) or ((FileAttr and $400000) <> 0) then
     begin
-      Inc(FProgress^.SkipCount);
-      FLogList.Add(Format('[건너뜀] 클라우드 파일: %s', [ExtractFileName(ASource)]));
+      FVault.Lock.Acquire;
+      try Inc(FVault.SkipCount); finally FVault.Lock.Release; end;
+      FVault.AddLog('[건너뜀] 클라우드 항목: ' + ExtractFileName(ASource));
       Exit;
     end;
 
     ForceDirectories(ATarget);
-    FLogList.Add('폴더 생성: ' + ATarget);
+    FVault.AddLog('[폴더] 생성: ' + ATarget);
 
     if FindFirst(ASource + '\*', faAnyFile, SearchRec) = 0 then
     try
@@ -520,45 +573,40 @@ begin
         if (SearchRec.Name <> '.') and (SearchRec.Name <> '..') then
         begin
           if (SearchRec.Attr and faSymLink) <> 0 then Continue;
-          NewSource := ASource + '\' + SearchRec.Name;
-          NewTarget := ATarget + '\' + SearchRec.Name;
-          DoBackupRecursive(NewSource, NewTarget);
+          DoBackupRecursive(ASource + '\' + SearchRec.Name, ATarget + '\' + SearchRec.Name);
         end;
       until FindNext(SearchRec) <> 0;
-    finally
-      FindClose(SearchRec);
-    end;
+    finally FindClose(SearchRec); end;
   end
   else
   begin
     ForceDirectories(ExtractFilePath(ATarget));
 
-    FProgress^.CurrentSource := ASource;
-    FProgress^.CurrentTarget := ATarget;
-    FProgress^.FileCopiedBytes := 0;
+    // 문자열 대입 시 Lock 필수 (이게 AV의 주범입니다)
+    FVault.Lock.Acquire;
+    try
+      FVault.CurrentSource := ASource;
+      FVault.CurrentTarget := ATarget;
+      FVault.FileCopiedBytes := 0;
+    finally FVault.Lock.Release; end;
 
     pbCancel := False;
-
-    // 복사 실행
-    if CopyFileEx(PChar(ASource), PChar(ATarget), @ThreadCopyProgressRoutine, FProgress, @pbCancel, COPY_FILE_RESTARTABLE) then
+    // 콜백 함수에 FVault를 넘깁니다.
+    if CopyFileEx(PChar(ASource), PChar(ATarget), @ThreadCopyProgressRoutine, FVault, @pbCancel, COPY_FILE_RESTARTABLE) then
     begin
-      Inc(FProgress^.CopiedFileCount);
-      FProgress^.TotalCopiedBytes := FProgress^.TotalCopiedBytes + FProgress^.FileTotalBytes;
-
-      // ★ 로그 남기기
-      FLogList.Add(Format('%d. %s 복사 완료.', [FProgress^.CopiedFileCount, ExtractFileName(ASource)]));
-
-      FProgress^.FileCopiedBytes := 0;
-      FProgress^.FileTotalBytes := 0;
+      FVault.Lock.Acquire;
+      try
+        Inc(FVault.CopiedFileCount);
+        FVault.TotalCopiedBytes := FVault.TotalCopiedBytes + FVault.FileTotalBytes;
+        FVault.FileCopiedBytes := 0; FVault.FileTotalBytes := 0;
+      finally FVault.Lock.Release; end;
+      FVault.AddLog('[성공] ' + ExtractFileName(ASource));
     end
-    else
+    else if not FVault.IsCancelRequested then
     begin
-      // 실패 시 (사용자 취소가 아닌 경우에만 에러 기록)
-      if not FProgress^.IsCancelRequested then
-      begin
-        Inc(FProgress^.FailCount);
-        FLogList.Add('복사 실패: ' + ExtractFileName(ASource));
-      end;
+      FVault.Lock.Acquire;
+      try Inc(FVault.FailCount); finally FVault.Lock.Release; end;
+      FVault.AddLog('[실패] 복사 오류: ' + ExtractFileName(ASource));
     end;
   end;
 end;
@@ -568,14 +616,13 @@ procedure TBackupThread.Execute;
 var i: Integer;
 begin
   try
-    FProgress^.IsFinished := False;
     for i := 0 to FSourcePaths.Count - 1 do
     begin
-      if Terminated or FProgress^.IsCancelRequested then Break;
+      if Terminated or FVault.IsCancelRequested then Break;
       DoBackupRecursive(FSourcePaths[i], FTargetPaths[i]);
     end;
   finally
-    FProgress^.IsFinished := True;
+    FVault.IsFinished := True; // 끝나면 플래그만 세팅
   end;
 end;
 
@@ -856,9 +903,9 @@ begin
   pbFile.Value := FCurrentFilePercent;
   pbTotal.Value := FCurrentTotalPercent;
 
-  lblCurrentFile.Caption := ExtractFileName(FCurrentCopySource);
-  lblSourcePath.Caption := FCurrentCopySource;
-  lblTargetPath.Caption := FCurrentCopyDest;
+  lblCurrentFile.Caption := '파일: ' + ExtractFileName(FCurrentCopySource);
+  lblSourcePath.Caption := ExtractFilePath(FCurrentCopySource) + '에서';
+  lblTargetPath.Caption := ExtractFilePath(FCurrentCopyDest) + '로 복사';
 
   lblSummary.Caption :=
     Format('파일 %d / %d, %s / %s',
@@ -927,7 +974,7 @@ begin
   Result := CopyFileEx(
     PChar(SrcFile),
     PChar(DstFile),
-    @CopyProgressRoutine,
+    @ThreadCopyProgressRoutine,
     @Context,
     @Context.CancelFlag,
     Flags
@@ -940,11 +987,11 @@ begin
   end
   else
   begin
-    if FBackupCancel then
-      MemoLog.Lines.Add('사용자 취소: ' + SrcFile)
-    else
-      MemoLog.Lines.Add('복사 실패: ' + SrcFile + ' -> ' + DstFile +
-        ' / Error=' + IntToStr(GetLastError));
+//    if FBackupCancel then
+//      MemoLog.Lines.Add('사용자 취소: ' + SrcFile)
+//    else
+//      MemoLog.Lines.Add('복사 실패: ' + SrcFile + ' -> ' + DstFile +
+//        ' / Error=' + IntToStr(GetLastError));
   end;
 end;
 
@@ -1037,9 +1084,9 @@ end;
 
 procedure TfrmMain.UpdateCopyProgressUI(const SrcFile, DstFile: string; FilePercent, TotalPercent: Integer);
 begin
-  lblCurrentFile.Caption := ExtractFileName(SrcFile);
-  lblSourcePath.Caption := SrcFile;
-  lblTargetPath.Caption := DstFile;
+  lblCurrentFile.Caption := '파일: ' + ExtractFileName(SrcFile);
+  lblSourcePath.Caption := ExtractFilePath(SrcFile) + '에서';
+  lblTargetPath.Caption := ExtractFilePath(DstFile) + '로 복사' ;
 
   if FilePercent >= 0 then
     pbFile.Value := FilePercent;
@@ -1113,6 +1160,170 @@ end;
 
 
 
+procedure TfrmMain.tmrProgressTimer(Sender: TObject);
+var
+  TempLog: TStringList;
+  i: Integer;
+  LogLine: string;
+  Item: TListItem;
+
+  // ★ 스레드와 충돌을 막기 위해 가져올 복사본 변수들
+  LocalSrc, LocalDest: string;
+  LocalFileTotal, LocalFileDone: UInt64;
+  LocalJobTotal, LocalJobDone: UInt64;
+  LocalIsFinished, LocalIsCanceled: Boolean;
+  LocalCopiedCount, LocalFailCount, LocalSkipCount: Integer;
+
+  TotalCurrentCopied, ElapsedSec, SpeedBytes, RemainSec: UInt64;
+  AvgSpeed: Double;
+begin
+  TempLog := TStringList.Create;
+  try
+    // ==========================================================
+    // 1. 자물쇠를 잠그고 모든 데이터를 순식간에 복사해옵니다.
+    // ==========================================================
+    FVault.Lock.Acquire;
+    try
+      LocalSrc := FVault.CurrentSource;
+      LocalDest := FVault.CurrentTarget;
+      LocalFileTotal := FVault.FileTotalBytes;
+      LocalFileDone := FVault.FileCopiedBytes;
+      LocalJobTotal := FVault.TotalJobBytes;
+      LocalJobDone := FVault.TotalCopiedBytes;
+
+      LocalIsFinished := FVault.IsFinished;
+      LocalIsCanceled := FVault.IsCancelRequested;
+
+      LocalCopiedCount := FVault.CopiedFileCount;
+      LocalFailCount := FVault.FailCount;
+      LocalSkipCount := FVault.SkipCount;
+
+      while FLastLogIndex < FVault.LogList.Count do
+      begin
+        TempLog.Add(FVault.LogList[FLastLogIndex]);
+        Inc(FLastLogIndex);
+      end;
+    finally
+      FVault.Lock.Release; // 데이터 확보 완료! 자물쇠 즉시 해제
+    end;
+
+    // ==========================================================
+    // 2. 화면 갱신 (자물쇠가 풀린 안전한 상태)
+    // ==========================================================
+    lblSourcePath.Caption := ExtractFilePath(LocalSrc) + '에서';
+    lblTargetPath.Caption := ExtractFilePath(LocalDest) + '로 복사';
+    lblCurrentFile.Caption := '파일: ' + ExtractFileName(LocalSrc);
+
+    // 로그 ListView 갱신
+    if TempLog.Count > 0 then
+    begin
+      lvLog.Items.BeginUpdate;
+      try
+        for i := 0 to TempLog.Count - 1 do
+        begin
+          LogLine := TempLog[i];
+          Item := lvLog.Items.Add;
+          if Pos('[실패]', LogLine) > 0 then Item.Caption := '실패'
+          else if Pos('[폴더]', LogLine) > 0 then Item.Caption := '폴더'
+          else if Pos('[성공]', LogLine) > 0 then Item.Caption := '성공'
+          else if Pos('[건너뜀]', LogLine) > 0 then Item.Caption := '건너뜀'
+          else Item.Caption := '안내';
+
+          Item.SubItems.Add(LogLine);
+        end;
+      finally
+        lvLog.Items.EndUpdate;
+      end;
+
+      if lvLog.Items.Count > 0 then
+        lvLog.Items[lvLog.Items.Count - 1].MakeVisible(False);
+    end;
+
+    // ==========================================================
+    // 3. 잃어버렸던 디테일: 진행률 및 속도 계산 부활!
+    // ==========================================================
+
+    // (A) 단일 파일 진행률
+    if LocalFileTotal > 0 then
+      pbFile.Value := Round((LocalFileDone / LocalFileTotal) * 100)
+    else if LocalSrc <> '' then
+      pbFile.Value := 100;
+
+    // (B) 전체 파일 진행률
+    TotalCurrentCopied := LocalJobDone + LocalFileDone; // 완료된 용량 + 현재 굽고 있는 용량
+    if LocalJobTotal > 0 then
+    begin
+      pbTotal.Value := Round((TotalCurrentCopied / LocalJobTotal) * 100);
+      lblPercent.Caption := IntToStr(pbTotal.Value) + '% 완료';
+    end;
+
+    // (C) 복사 속도 및 남은 시간(ETA)
+    ElapsedSec := (GetTickCount64 - FStartTick) div 1000;
+    if (ElapsedSec > 0) and (TotalCurrentCopied > 0) then
+    begin
+      SpeedBytes := TotalCurrentCopied div ElapsedSec;
+      lblCopySpeed.Caption := FormatBytes(SpeedBytes) + '/초';
+
+      if LocalJobTotal > TotalCurrentCopied then
+      begin
+        RemainSec := (LocalJobTotal - TotalCurrentCopied) div SpeedBytes;
+        lblRemainTime.Caption := Format('남은 시간: %d분 %d초', [RemainSec div 60, RemainSec mod 60]);
+      end
+      else
+        lblRemainTime.Caption := '마무리 중...';
+    end;
+
+    // ==========================================================
+    // 4. 작업 종료 처리 및 요약 라벨 업데이트
+    // ==========================================================
+    if LocalIsFinished then
+    begin
+      tmrProgress.Enabled := False; // 타이머 멈춤
+
+      if ElapsedSec = 0 then ElapsedSec := 1; // 0 나누기 방지
+      AvgSpeed := (TotalCurrentCopied / 1024 / 1024) / ElapsedSec;
+
+      // 결과 요약 라벨에 예쁘게 채워넣기
+      lblResultFileCount.Caption := Format('복사된 파일: %d 개', [LocalCopiedCount]);
+      lblResultFailCount.Caption := Format('실패/건너뜀: %d 개 / %d 개', [LocalFailCount, LocalSkipCount]);
+      lblResultTotalSize.Caption := Format('총 복사 크기: %s', [FormatBytes(TotalCurrentCopied)]);
+      lblResultTime.Caption := Format('소요 시간: %d분 %d초', [ElapsedSec div 60, ElapsedSec mod 60]);
+      lblResultAvgSpeed.Caption := Format('평균 속도: %.2f MB/초', [AvgSpeed]);
+
+      // 취소/성공 분기 처리
+      if LocalIsCanceled then
+      begin
+        pbFile.Value := 0;
+        lblPercent.Caption := '취소됨';
+        lblRemainTime.Caption := '-';
+        pnlResultHeader.Caption := '백업이 사용자에 의해 취소되었습니다.';
+        lblSummary.Font.Color := clRed;
+      end
+      else
+      begin
+        pbFile.Value := 100;
+        pbTotal.Value := 100;
+        lblPercent.Caption := '100% 완료';
+        lblRemainTime.Caption := '완료되었습니다.';
+        pnlResultHeader.Caption := '백업이 정상적으로 완료되었습니다.';
+        lblSummary.Font.Color := clBlue;
+      end;
+      if pnlBackupResult.Visible = False then
+        pnlBackupResult.Visible := True;
+
+      // 로그 파일 저장 시도
+      try
+        FVault.LogList.SaveToFile(FCurrentBackupDest + 'BackupLog.txt', TEncoding.UTF8);
+      except
+      end;
+
+      Application.ProcessMessages;
+    end;
+
+  finally
+    TempLog.Free;
+  end;
+end;
 
 
 
@@ -1124,13 +1335,7 @@ end;
 
 
 
-
-
-
-
-
-
-
+{
 procedure TfrmMain.DoBackupRecursive(const ASource, ATarget: string);
 var
   SearchRec: TSearchRec;
@@ -1207,9 +1412,9 @@ begin
     // ExtractFileName: 'C:\Users\JY\Desktop\test.txt' -> 'test.txt'
 
     // (라벨 이름은 실제 폼에 디자인해 두신 이름으로 맞춰주세요)
-    lblSourcePath.Caption := ExtractFilePath(ASource) + ' 에서';
-    lblTargetPath.Caption := ExtractFilePath(ATarget) + ' (으)로 복사';
-    lblCurrentFile.Caption := '파일: ' + ExtractFileName(ASource);
+//    lblSourcePath.Caption := ExtractFilePath(ASource) + ' 에서';
+//    lblTargetPath.Caption := ExtractFilePath(ATarget) + ' (으)로 복사';
+//    lblCurrentFile.Caption := '파일: ' + ExtractFileName(ASource);
 
     // 라벨에 텍스트를 넣은 후 화면이 즉시 갱신되도록 숨통을 틔워줍니다.
 
@@ -1219,7 +1424,7 @@ begin
 
     // ★ 파일 복사 실행 및 결과 확인 ★
     if CopyFileEx(
-      PChar(ASource), PChar(ATarget), @CopyProgressRoutine, Self, @FCancelBackup, COPY_FILE_RESTARTABLE) then
+      PChar(ASource), PChar(ATarget), @ThreadCopyProgressRoutine, Self, @FCancelBackup, COPY_FILE_RESTARTABLE) then
     begin
       // 복사 성공!
       Inc(FSuccessCount);
@@ -1299,6 +1504,7 @@ begin
   Main.FCurrentFilePercent := FilePercent;
   Main.FCurrentTotalPercent := TotalPercent;
 end;
+}
 
 procedure TfrmMain.GoToPage(APage: TscAppPagerPage);
 begin
@@ -3518,6 +3724,75 @@ var
   BaseBackupPath, SourcePath, LogicalPath, TargetPath: string;
   TotalSize: UInt64;
 begin
+  if tmrProgress.Enabled then Exit; // 중복 실행 방지
+
+  // 1. 금고 및 UI 초기화
+  FVault.Reset;
+  FLastLogIndex := 0;
+  lvLog.Items.Clear;
+  FVault.AddLog('[안내] 백업을 시작합니다. 시간: ' + DateTimeToStr(Now));
+
+  BaseBackupPath := IncludeTrailingPathDelimiter(lblFinalTargetPath.Caption);
+  FCurrentBackupDest := BaseBackupPath;
+
+  SourceList := TStringList.Create;
+  TargetList := TStringList.Create;
+  TotalSize := 0;
+  try
+    // 2. VST에서 대상 수집
+    Node := vstFolders.GetFirstChecked;
+    while Assigned(Node) do
+    begin
+      Data := vstFolders.GetNodeData(Node);
+      if Assigned(Data) and Assigned(Data.Entry) then
+      begin
+        if vstFolders.CheckState[Node] in [csCheckedNormal, csCheckedPressed] then
+        begin
+          TotalSize := TotalSize + Data.Entry.SizeBytes;
+          SourcePath := Data.Entry.FullPath;
+          LogicalPath := ConvertToLogicalPath(SourcePath);
+          LogicalPath := StringReplace(LogicalPath, '<', '', [rfReplaceAll]);
+          LogicalPath := StringReplace(LogicalPath, '>', '', [rfReplaceAll]);
+          TargetPath := BaseBackupPath + LogicalPath;
+
+          SourceList.Add(SourcePath);
+          TargetList.Add(TargetPath);
+
+          if Data.Entry.IsFolder then Node := vstFolders.GetNextSibling(Node)
+          else Node := vstFolders.GetNextChecked(Node);
+          Continue;
+        end;
+      end;
+      Node := vstFolders.GetNextChecked(Node);
+    end;
+
+    if SourceList.Count = 0 then begin ShowMessage('항목을 선택하세요.'); Exit; end;
+
+    // 3. 통계 설정 및 스레드 시작
+    FVault.TotalJobBytes := TotalSize;
+    FStartTick := GetTickCount64;
+    GoToPage(pgResult);
+
+    // FVault 객체를 통째로 넘깁니다.
+    FBackupThread := TBackupThread.Create(SourceList, TargetList, FVault);
+    FBackupThread.Start;
+    tmrProgress.Enabled := True;
+  finally
+    SourceList.Free;
+    TargetList.Free;
+  end;
+end;
+
+
+{
+procedure TfrmMain.btnBackupStartClick(Sender: TObject);
+var
+  SourceList, TargetList: TStringList;
+  Node: PVirtualNode;
+  Data: PNodeData;
+  BaseBackupPath, SourcePath, LogicalPath, TargetPath: string;
+  TotalSize: UInt64;
+begin
   FillChar(FSharedProgress, SizeOf(FSharedProgress), 0);
   FSharedProgress.IsCancelRequested := False;
   TotalSize := 0;
@@ -3570,11 +3845,13 @@ begin
     FSharedProgress.TotalJobBytes := TotalSize;
     FSharedProgress.TotalCopiedBytes := 0;
     FStartTick := GetTickCount64;
-
+    // ★ 추가: 로그 관련 초기화
+    FLastLogIndex := 0;  // 인덱스 초기화
+    // =======================================================
     GoToPage(pgResult);
 
     // ★ 스레드 생성 시 FLogList도 함께 넘겨줍니다
-    FBackupThread := TBackupThread.Create(SourceList, TargetList, @FSharedProgress, FLogList);
+    FBackupThread := TBackupThread.Create(SourceList, TargetList, @FSharedProgress, FLogList, FSyncLock);
     FBackupThread.Start;
 
     tmrProgress.Enabled := True;
@@ -3582,6 +3859,10 @@ begin
     SourceList.Free;
     TargetList.Free;
   end;
+ }
+
+
+
 {var
   Node: PVirtualNode;
   Data: PNodeData;
@@ -3738,18 +4019,21 @@ begin
     lblRemainTime.Caption := '';
     FLogList.Free;
     BackupList.Free;
-  end;  }
+  end;
 
 
 end;
 
-
+}
 
 procedure TfrmMain.btnCancelBackupClick(Sender: TObject);
 begin
-// 플래그만 True로 바꿔주면, 스레드 내부와 API 콜백에서 감지하고 안전하게 멈춥니다.
-  FSharedProgress.IsCancelRequested := True;
-  lblEta.Caption := '취소하는 중입니다...';
+  // 금고(FVault)가 생성되어 백업이 진행 중일 때만 작동
+  if Assigned(FVault) and tmrProgress.Enabled then
+  begin
+    FVault.IsCancelRequested := True; // 스레드와 콜백함수에 즉시 취소 신호 전달
+    lblRemainTime.Caption := '취소하는 중입니다... 안전하게 멈춥니다.';
+  end;
 end;
 
 
@@ -4342,6 +4626,32 @@ begin
 end;
 
 
+procedure TfrmMain.lvLogDrawItem(Sender: TCustomListView; Item: TListItem;
+  Rect: TRect; State: TOwnerDrawState);
+begin
+  // 첫 번째 컬럼(Caption)의 글자를 보고 붓(Font) 색상을 결정합니다.
+  if Item.Caption = '실패' then
+  begin
+    Sender.Canvas.Font.Color := clRed;
+    Sender.Canvas.Font.Style := [fsBold];
+  end
+  else if Item.Caption = '폴더' then
+  begin
+    Sender.Canvas.Font.Color := clGreen;
+    Sender.Canvas.Font.Style := [];
+  end
+  else if Item.Caption = '성공' then
+  begin
+    Sender.Canvas.Font.Color := clBlack;
+    Sender.Canvas.Font.Style := [];
+  end
+  else
+  begin
+    Sender.Canvas.Font.Color := clGray; // 일반 텍스트나 구분선
+    Sender.Canvas.Font.Style := [];
+  end;
+end;
+
 procedure TfrmMain.lvTargetDrivesSelectItem(Sender: TObject; Item: TListItem;
   Selected: Boolean);
 var
@@ -4505,6 +4815,8 @@ end;
 procedure TfrmMain.FormCreate(Sender: TObject);
 begin
   ApplyTheme;
+  FVault := TBackupVault.Create;
+  FSyncLock := TCriticalSection.Create; // 자물쇠 생성
 
   vstFolders.NodeDataSize := SizeOf(TNodeData);  // ★ 반드시 제일 먼저
 
@@ -4564,11 +4876,11 @@ begin
 
   LoadTargetDrives;
   var TargetOSDrive := TDirUtils.DetectOfflineOSDrive;
-    InitBackupPolicy;
+  InitBackupPolicy;
   LoadBackupPolicyFromIni;
   Caption := '타겟 OS 디스크 (' + TargetOSDrive + ')';
   pnlBackupResult.Visible := False;   // 백업 결과를 보여주는 라벨들을 숨긴다
-    InitTargetDriveList;
+  InitTargetDriveList;
 end;
 
 procedure TfrmMain.FormDestroy(Sender: TObject);
@@ -4590,6 +4902,8 @@ begin
   FShuttingDown := True;
   ClearTreeModel;
   DoneBackupPolicy;
+  FSyncLock.Free; // 폼이 닫힐 때 자물쇠 파괴
+  FVault.Free;
 end;
 
 
@@ -4605,90 +4919,10 @@ begin
 end;
 
 
-procedure TfrmMain.tmrProgressTimer(Sender: TObject);
-var
-  TotalCurrentCopied: UInt64;
-  ElapsedSec, SpeedBytes, RemainSec: UInt64;
-begin
-  lblSourcePath.Caption := FSharedProgress.CurrentSource;
-  lblTargetPath.Caption := FSharedProgress.CurrentTarget;
-  lblCurrentFile.Caption := ExtractFileName(FSharedProgress.CurrentSource);
 
-  // 1. 단일 파일 진행률 (작은 파일 보정 포함)
-  if FSharedProgress.FileTotalBytes > 0 then
-    pbFile.Value := Round((FSharedProgress.FileCopiedBytes / FSharedProgress.FileTotalBytes) * 100)
-  else if FSharedProgress.CurrentSource <> '' then
-    pbFile.Value := 100; // ★ 눈깜짝할 새 넘어간 작은 파일은 무조건 100%로 꽉 채워줌
 
-  // 2. 전체 진행률
-  TotalCurrentCopied := FSharedProgress.TotalCopiedBytes + FSharedProgress.FileCopiedBytes;
-  if FSharedProgress.TotalJobBytes > 0 then
-  begin
-    pbTotal.Value := Round((TotalCurrentCopied / FSharedProgress.TotalJobBytes) * 100);
-    lblPercent.Caption := IntToStr(pbTotal.Value) + '% 완료';
-  end;
 
-  // 3. 속도 및 ETA
-  ElapsedSec := (GetTickCount64 - FStartTick) div 1000;
-  if (ElapsedSec > 0) and (TotalCurrentCopied > 0) then
-  begin
-    SpeedBytes := TotalCurrentCopied div ElapsedSec;
-    lblCopySpeed.Caption := FormatBytes(SpeedBytes) + '/초';
 
-    if FSharedProgress.TotalJobBytes > TotalCurrentCopied then
-    begin
-      RemainSec := (FSharedProgress.TotalJobBytes - TotalCurrentCopied) div SpeedBytes;
-      lblRemainTime.Caption := Format('남은 시간: %d분 %d초', [RemainSec div 60, RemainSec mod 60]);
-    end
-    else
-      lblRemainTime.Caption := '마무리 중...';
-  end;
-
-  // 4. 작업 종료 처리 (취소/완료 분기 처리)
-  if FSharedProgress.IsFinished then
-  begin
-    tmrProgress.Enabled := False;
-
-    // ★ 취소 시와 완료 시 화면을 다르게 표시!
-    if FSharedProgress.IsCancelRequested then
-    begin
-      lblPercent.Caption := '취소됨';
-      lblRemainTime.Caption := '작업이 취소되었습니다.';
-      FLogList.Add('========================================');
-      FLogList.Add('사용자에 의해 백업이 취소되었습니다.');
-    end
-    else
-    begin
-      pbFile.Value := 100;
-      pbTotal.Value := 100;
-      lblPercent.Caption := '100% 완료';
-      lblRemainTime.Caption := '완료되었습니다.';
-      FLogList.Add('========================================');
-      FLogList.Add('백업이 정상적으로 완료되었습니다.');
-    end;
-
-    // 통계 로그 추가
-    FLogList.Add(Format('성공: %d개 / 실패: %d개 / 건너뜀: %d개',
-      [FSharedProgress.CopiedFileCount, FSharedProgress.FailCount, FSharedProgress.SkipCount]));
-
-    // 화면의 로그 창에 뿌려주고 맨 아래로 스크롤
-    MemoLog.Lines.Assign(FLogList);
-    MemoLog.Perform(EM_LINESCROLL, 0, MemoLog.Lines.Count);
-
-    // 텍스트 파일로 저장 시도
-    try
-      FLogList.SaveToFile(FCurrentBackupDest + 'BackupLog.txt', TEncoding.UTF8);
-    except
-      // 폴더 권한 등으로 저장 실패 시 조용히 넘어감
-    end;
-
-    // 최종 메시지 창
-    if FSharedProgress.IsCancelRequested then
-      ShowMessage('백업이 취소되었습니다.')
-    else
-      ShowMessage('백업이 완료되었습니다.');
-  end;
-end;
 
 procedure TfrmMain.LoadTargetDrives;
 var
@@ -4922,3 +5156,171 @@ end;
 
 
 end.
+
+
+
+
+
+
+
+
+
+procedure TfrmMain.tmrProgressTimer(Sender: TObject);
+var
+  TotalCurrentCopied: UInt64;
+  ElapsedSec, SpeedBytes, RemainSec: UInt64;
+  TempLog: TStringList;
+//  I: Integer;
+//  LogLine: string;
+begin
+  FSyncLock.Acquire;
+//  try
+  lblSourcePath.Caption := FSharedProgress.CurrentSource;
+  lblTargetPath.Caption := FSharedProgress.CurrentTarget;
+  lblCurrentFile.Caption := ExtractFileName(FSharedProgress.CurrentSource);
+
+  // ==========================================================
+  // ★ TListView 실시간 로그 업데이트
+  // ==========================================================
+  TempLog := TStringList.Create;
+  try
+    FSyncLock.Acquire;
+    try
+      while FLastLogIndex < FLogList.Count do
+      begin
+        TempLog.Add(FLogList[FLastLogIndex]);
+        Inc(FLastLogIndex);
+      end;
+    finally
+      FSyncLock.Release;
+    end;
+
+    if TempLog.Count > 0 then
+    begin
+      lvLog.Items.BeginUpdate; // 화면 깜빡임 방지 (ListView에서는 완벽히 작동합니다)
+      try
+        for var i := 0 to TempLog.Count - 1 do
+        begin
+          var LogLine := TempLog[i];
+          var Item := lvLog.Items.Add;
+
+          // 꼬리표를 잘라서 '상태' 컬럼과 '상세 내용' 컬럼에 나눠 담습니다.
+          if Pos('[실패]', LogLine) > 0 then
+          begin
+            Item.Caption := '실패';
+            Item.SubItems.Add(StringReplace(LogLine, '[실패] ', '', []));
+          end
+          else if Pos('[폴더]', LogLine) > 0 then
+          begin
+            Item.Caption := '폴더';
+            Item.SubItems.Add(StringReplace(LogLine, '[폴더] ', '', []));
+          end
+          else if Pos('[성공]', LogLine) > 0 then
+          begin
+            Item.Caption := '성공';
+            Item.SubItems.Add(StringReplace(LogLine, '[성공] ', '', []));
+          end
+          else
+          begin
+            Item.Caption := '안내';
+            Item.SubItems.Add(LogLine);
+          end;
+        end;
+      finally
+        lvLog.Items.EndUpdate;
+      end;
+
+      // 새 항목이 추가되었으면 맨 아래로 부드럽게 스크롤
+      if lvLog.Items.Count > 0 then
+        lvLog.Items[lvLog.Items.Count - 1].MakeVisible(False);
+    end;
+  finally
+    TempLog.Free;
+  end;
+  // ==========================================================
+
+  // ==========================================================
+  // 1. 단일 파일 진행률 (작은 파일 보정 포함)
+  if FSharedProgress.FileTotalBytes > 0 then
+    pbFile.Value := Round((FSharedProgress.FileCopiedBytes / FSharedProgress.FileTotalBytes) * 100)
+  else if FSharedProgress.CurrentSource <> '' then
+    pbFile.Value := 100; // ★ 눈깜짝할 새 넘어간 작은 파일은 무조건 100%로 꽉 채워줌
+
+  // 2. 전체 진행률
+  TotalCurrentCopied := FSharedProgress.TotalCopiedBytes + FSharedProgress.FileCopiedBytes;
+  if FSharedProgress.TotalJobBytes > 0 then
+  begin
+    pbTotal.Value := Round((TotalCurrentCopied / FSharedProgress.TotalJobBytes) * 100);
+    lblPercent.Caption := IntToStr(pbTotal.Value) + '% 완료';
+  end;
+
+  // 3. 속도 및 ETA
+  ElapsedSec := (GetTickCount64 - FStartTick) div 1000;
+  if (ElapsedSec > 0) and (TotalCurrentCopied > 0) then
+  begin
+    SpeedBytes := TotalCurrentCopied div ElapsedSec;
+    lblCopySpeed.Caption := FormatBytes(SpeedBytes) + '/초';
+
+    if FSharedProgress.TotalJobBytes > TotalCurrentCopied then
+    begin
+      RemainSec := (FSharedProgress.TotalJobBytes - TotalCurrentCopied) div SpeedBytes;
+      lblRemainTime.Caption := Format('남은 시간: %d분 %d초', [RemainSec div 60, RemainSec mod 60]);
+    end
+    else
+      lblRemainTime.Caption := '마무리 중...';
+  end;
+ {
+
+ }
+
+
+  // 4. 작업 종료 처리 (취소/완료 분기 처리)
+  if FSharedProgress.IsFinished then
+  begin
+    tmrProgress.Enabled := False;
+
+// 1) 0으로 나누기 방지를 위한 안전한 시간/속도 계산
+    var TotalSec: UInt64 := ElapsedSec;
+    if TotalSec = 0 then TotalSec := 1;
+    var AvgSpeed: Double := (FSharedProgress.TotalCopiedBytes / 1024 / 1024) / TotalSec;
+
+    // 2) 요약 라벨 업데이트 (올려주신 이미지의 컴포넌트 이름 매칭)
+    lblResultFileCount.Caption := Format('복사된 파일: %d 개', [FSharedProgress.CopiedFileCount]);
+    lblResultFailCount.Caption := Format('실패/건너뜀: %d 개 / %d 개', [FSharedProgress.FailCount, FSharedProgress.SkipCount]);
+    lblResultTotalSize.Caption := Format('총 복사 크기: %s', [FormatBytes(FSharedProgress.TotalCopiedBytes)]);
+    lblResultTime.Caption := Format('소요 시간: %d분 %d초', [TotalSec div 60, TotalSec mod 60]);
+    lblResultAvgSpeed.Caption := Format('평균 속도: %.2f MB/초', [AvgSpeed]);
+
+    // ★ 취소 시와 완료 시 화면을 다르게 표시!
+    if FSharedProgress.IsCancelRequested then
+    begin
+      lblPercent.Caption := '취소됨';
+      lblRemainTime.Caption := '작업이 취소되었습니다.';
+      FLogList.Add('========================================');
+      FLogList.Add('사용자에 의해 백업이 취소되었습니다.');
+    end
+    else
+    begin
+      pbFile.Value := 100;
+      pbTotal.Value := 100;
+      lblPercent.Caption := '100% 완료';
+      lblRemainTime.Caption := '완료되었습니다.';
+      FLogList.Add('========================================');
+      FLogList.Add('백업이 정상적으로 완료되었습니다.');
+    end;
+
+    // 통계 로그 추가
+    FLogList.Add(Format('성공: %d개 / 실패: %d개 / 건너뜀: %d개',
+      [FSharedProgress.CopiedFileCount, FSharedProgress.FailCount, FSharedProgress.SkipCount]));
+
+// 만약 pnlBackupResult 패널이 평소에 숨겨져 있었다면 여기서 보이게 켭니다.
+    // pnlBackupResult.Visible := True;
+
+    // ==========================================================
+    // TODO: TRichEdit로 교체 후 텍스트 색상 넣기 (아래 팁 참고)
+    // ==========================================================
+
+
+    Application.ProcessMessages; // 부드러운 화면 갱신
+  end;
+end;
