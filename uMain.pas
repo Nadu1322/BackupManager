@@ -16,7 +16,10 @@ uses
   VirtualTrees, VirtualTrees.Types, VirtualTrees.BaseAncestorVCL, VirtualTrees.BaseTree, VirtualTrees.AncestorVCL,
 
   uBackup.Utils, uBackup.DriveScan, uBackup.Types, uWinProbe, uUserProbe,
-  RzShellDialogs, RzPanel, RzSplit, RzListVw, RzShellCtrls
+  RzShellDialogs, RzPanel, RzSplit, RzListVw, RzShellCtrls, RzBckgnd,
+  scStyledForm, scStyleManager, scExtControls, SVGIconImage,
+  Vcl.VirtualImageList, SVGIconVirtualImageList, Vcl.BaseImageCollection,
+  SVGIconImageCollection, scDrawUtils, scGPImages
 
   ;
 
@@ -105,11 +108,10 @@ type
     HasChildren: Boolean;
     ChildrenLoaded: Boolean;
     Parent: PEntry;
-    Children: TList;      // PEntry 저장
+    Children: TList;             // PEntry 저장
     IconIndex: Integer;
     IsRoot: Boolean;
-    // ★ 체크 연동용
-    CheckedState: TCheckState;
+    CheckedState: TCheckState;   // ★ 체크 연동용
     PendingChildState: TCheckState;
   end;
 
@@ -135,12 +137,11 @@ type
 
   TfrmMain = class(TForm)
     AppPager: TscAppPager;
-    pgWarmUp: TscAppPagerPage;
+    pgScan: TscAppPagerPage;
     pgSelect: TscAppPagerPage;
     pgBackup: TscAppPagerPage;
-    pgResult: TscAppPagerPage;
+    pgExecute: TscAppPagerPage;
     pbScanProcess: TProgressBar;
-    scLabelTitle: TscLabel;
     scLabelL1: TscLabel;
     scLabelL2: TscLabel;
     scLabelL3: TscLabel;
@@ -154,20 +155,9 @@ type
     N2: TMenuItem;
     N3: TMenuItem;
     pnlTopHalf: TPanel;
-    stpnlBottom: TStackPanel;
     Splitter1: TSplitter;
-    pnlBottomHalf: TscGPPanel;
-    pnlLeftBottom: TscGPPanel;
-    pnlRightBottom: TscGPPanel;
-    StackPanel3: TStackPanel;
-    pnlConfirmSettings: TscGPPanel;
-    pnlBackupName: TscGPPanel;
-    pnlPreview: TscGPPanel;
-    lvTargetDrives: TListView;
-    pgLogs: TscAppPagerPage;
+    pgLog: TscAppPagerPage;
     btnCancel: TButton;
-    Button1: TButton;
-    Button2: TButton;
     pnlBackupResult: TPanel;
     lblResultFileCount: TLabel;
     lblResultFailCount: TLabel;
@@ -182,7 +172,6 @@ type
     rbPowerOff: TscCheckBox;
     rbReBoot: TscCheckBox;
     ilShell: TImageList;
-    Panel1: TPanel;
     pgSettings: TscAppPagerPage;
     scGPLabel2: TscGPLabel;
     Label1: TLabel;
@@ -202,45 +191,65 @@ type
     Button3: TButton;
     btnCancelSettings: TButton;
     btnSettingsSave: TButton;
-    Splitter2: TSplitter;
     lblFinalStatus: TLabel;
     Panel4: TPanel;
     pbTotal: TscGPProgressBar;
     lblPercent: TscLabel;
     lblCopySpeed: TscLabel;
     lblRemainTime: TscLabel;
-    btnCancelBackup: TButton;
-    StackPanel2: TStackPanel;
-    edtTargetPath: TscGPEdit;
-    edtBackupNameUserDefined: TscGPEdit;
-    lblFinalTargetPath: TscLabel;
-    pnlLeftLabel: TscPanel;
-    scLabel2: TscLabel;
-    scLabel3: TscLabel;
-    pnlBackupDriveHeader: TscPanel;
-    lblNeededSize: TscLabel;
-    scLabel4: TscLabel;
-    scPanel1: TscPanel;
-    pnlTopHeader: TscPanel;
-    lblSelectedSize: TscLabel;
     RzSplitter1: TRzSplitter;
     vstFolders: TVirtualStringTree;
-    scShellComboBox1: TscShellComboBox;
     pnlLogHeader: TscPanel;
     scPanel4: TscPanel;
-    btnBackupStart: TButton;
     pbFile: TscGPProgressBar;
     lblSummary: TscLabel;
     lblETA: TscLabel;
     tmrProgress: TTimer;
     lblCurrentFile: TscLabel;
     lvLog: TscListView;
+    pnTopRight: TscGPPanel;
+    pnlBackupDriveHeader: TscPanel;
+    pnlRightBottom: TscGPPanel;
+    StackPanel3: TStackPanel;
+    pnlPreview: TscGPPanel;
+    pnlConfirmSettings: TscGPPanel;
+    pnlLeftLabel: TscPanel;
+    pnlBackupName: TscGPPanel;
+    pnlSettinsHeader: TscPanel;
+    pnlLeftHeader: TscPanel;
+    scPanel2: TscPanel;
+    scLabel4: TscLabel;
+    lblNeededSize: TscLabel;
+    btnCancelBackup: TscGPButton;
+    pnlWarmUpBotton: TscGPPanel;
+    RzSeparator1: TRzSeparator;
+    scGPPanel3: TscGPPanel;
+    scLabel10: TscLabel;
+    pnlHeader: TscGPPanel;
+    pnlSelectBottom: TscGPPanel;
+    btnBackupStart: TscGPButton;
+    scGPPanel1: TscGPPanel;
+    scLabel3: TscLabel;
+    lblFinalTargetPath: TscGPLabel;
+    scLabel2: TscLabel;
+    edtBackupNameUserDefined: TEdit;
+    pgRestore: TscAppPagerPage;
+    scGPPanel5: TscGPPanel;
+    scGPPanel2: TscGPPanel;
+    scGPPanel6: TscGPPanel;
+    lblTitle: TscLabel;
+    scGPPanel7: TscGPPanel;
+    lvTargetDrives: TscListView;
+    lblSubTitle: TscLabel;
+    SVGIconImageCollection1: TSVGIconImageCollection;
+    SVGIconVirtualImageList1: TSVGIconVirtualImageList;
+    SVGIconImage1: TSVGIconImage;
+    scGPVirtualImageList1: TscGPVirtualImageList;
+    VirtualImageList1: TVirtualImageList;
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
     procedure FormShow(Sender: TObject);
     procedure tmGuardTimer(Sender: TObject);
-    procedure scEditPathKeyDown(Sender: TObject; var Key: Word;
-      Shift: TShiftState);
     procedure vstFoldersMeasureItem(Sender: TBaseVirtualTree;
       TargetCanvas: TCanvas; Node: PVirtualNode; var NodeHeight: TDimension);
     procedure vstFoldersInitNode(Sender: TBaseVirtualTree; ParentNode,
@@ -254,10 +263,10 @@ type
       Node: PVirtualNode; Kind: TVTImageKind; Column: TColumnIndex;
       var Ghosted: Boolean; var ImageIndex: TImageIndex);
     procedure AppPagerItems4Click(Sender: TObject);
-    procedure btnBackupStartClick(Sender: TObject);
+    procedure btnBackupStart_1Click(Sender: TObject);
     procedure Button1Click(Sender: TObject);
     procedure AppPagerItems1Click(Sender: TObject);
-    procedure lvTargetDrivesSelectItem(Sender: TObject; Item: TListItem;
+    procedure lvTargetDrives2SelectItem(Sender: TObject; Item: TListItem;
       Selected: Boolean);
     procedure edtTargetPathChange(Sender: TObject);
     procedure edtBackupNameUserDefinedChange(Sender: TObject);
@@ -267,15 +276,17 @@ type
     procedure vstFoldersPaintText(Sender: TBaseVirtualTree;
       const TargetCanvas: TCanvas; Node: PVirtualNode; Column: TColumnIndex;
       TextType: TVSTTextType);
-    procedure pgSelectEnter(Sender: TObject);
+    procedure pgSelectESnter(Sender: TObject);
     procedure Button3Click(Sender: TObject);
-    procedure pgSettingsExit(Sender: TObject);
-    procedure pgSettingsEnter(Sender: TObject);
     procedure btnCancelBackupClick(Sender: TObject);
     procedure AppPagerItems0Click(Sender: TObject);
     procedure tmrProgressTimer(Sender: TObject);
     procedure lvLogDrawItem(Sender: TCustomListView; Item: TListItem;
       Rect: TRect; State: TOwnerDrawState);
+    procedure btnBackupStartClick(Sender: TObject);
+    procedure CloseButtonClick(Sender: TObject);
+    procedure lvTargetDrivesSelectItem(Sender: TObject; Item: TListItem;
+      Selected: Boolean);
   private
     FWarmupDone: Boolean;
     FDrive: string;
@@ -310,7 +321,7 @@ type
     FScannedSize: Int64;
     FTargetDrives: TArray<TDriveItem>;
     FVisibleDrives: TArray<TDriveItem>;
-
+    FTargetDrive: string;
     // ★ 로그 및 통계용 변수 추가
     FSuccessCount: Integer;
     FFailCount: Integer;
@@ -370,7 +381,6 @@ type
     procedure BuildDefaultAppDataWhitelistFromSwitches(const Ini: TMemIniFile; White: TStrings);
     procedure AddWhitelistEntriesFromIni(const Ini: TMemIniFile; White: TStrings);
     procedure EnqueueWhitelistedAppDataSubDirs(const AppDataRoot: string; Stack: TStrings; var DirsCount: UInt64);
-    function GetIniFileName: string;
     procedure NavPush(const Path: string);
     procedure UIUpdateQueued(const L1, L2, L3: string);
     procedure UIUpdateThrottled(const L1, L2, L3: string; var LastTick: Cardinal; IntervalMS: Cardinal);
@@ -407,7 +417,7 @@ type
     procedure GenerateBackupList;
     procedure GoToPage(APage: TscAppPagerPage);
     procedure LoadTargetDrives;
-    procedure WMMoving(var Msg: TMessage); message WM_MOVING;
+//    procedure WMMoving(var Msg: TMessage); message WM_MOVING;
     function ShouldSkipBackupNode(E: PEntry): Boolean;
     function CollectCheckedBackupItems(AList: TList): Integer;
     procedure FreeBackupItemList(AList: TList);
@@ -418,8 +428,7 @@ type
     procedure CalculateTotalBackupSize;
     procedure InitTargetDriveList;
     procedure ApplyTheme;
-    function GetFileIdentity(const FileName: string;
-      out ID: TFileIdentity): Boolean;
+    function GetFileIdentity(const FileName: string; out ID: TFileIdentity): Boolean;
     function MakeFileIdentityKey(const ID: TFileIdentity): string;
     function EnumerateFilesForBackup(BackupItems, FileJobs: TList): Integer;
     function ShouldSkipScanSubtree(const ParentPath, Name: string): Boolean;
@@ -427,8 +436,7 @@ type
     function ShouldSkipFileByPolicy(const FileName: string): Boolean;
     function ShouldSkipFolderByPolicy(const ParentPath, Name: string): Boolean;
     procedure EnsureTargetFolder(const FilePath: string);
-    function BuildBackupDestFileName(const BackupRoot,
-      DestRelativePath: string): string;
+    function BuildBackupDestFileName(const BackupRoot, DestRelativePath: string): string;
     procedure BuildEstimateFromFileJobs(FileJobs: TList; out FileCount: Integer;
       out TotalBytes: UInt64);
     procedure InitBackupProgressUI;
@@ -440,9 +448,8 @@ type
     function FormatSpeed(BytesPerSec: Double): string;
     function FormatEta(Seconds: Integer): string;
     procedure UpdateTransferStatsUI;
-    procedure UpdateCopyProgressUI(const SrcFile, DstFile: string; FilePercent,
-      TotalPercent: Integer);
     procedure RefreshBackupProgressUI;
+    procedure UpdateHeaderByPage(APage: TscAppPagerPage);
 
 
   public
@@ -904,8 +911,8 @@ begin
   pbTotal.Value := FCurrentTotalPercent;
 
   lblCurrentFile.Caption := '파일: ' + ExtractFileName(FCurrentCopySource);
-  lblSourcePath.Caption := ExtractFilePath(FCurrentCopySource) + '에서';
-  lblTargetPath.Caption := ExtractFilePath(FCurrentCopyDest) + '로 복사';
+  lblSourcePath.Caption := ExcludeTrailingPathDelimiter(ExtractFilePath(FCurrentCopySource)) + '에서';
+  lblTargetPath.Caption := ExcludeTrailingPathDelimiter(ExtractFilePath(FCurrentCopyDest)) + '(의)로 복사';
 
   lblSummary.Caption :=
     Format('파일 %d / %d, %s / %s',
@@ -1082,18 +1089,6 @@ begin
   lblEta.Caption := FormatEta(FLastShownEtaSec);
 end;
 
-procedure TfrmMain.UpdateCopyProgressUI(const SrcFile, DstFile: string; FilePercent, TotalPercent: Integer);
-begin
-  lblCurrentFile.Caption := '파일: ' + ExtractFileName(SrcFile);
-  lblSourcePath.Caption := ExtractFilePath(SrcFile) + '에서';
-  lblTargetPath.Caption := ExtractFilePath(DstFile) + '로 복사' ;
-
-  if FilePercent >= 0 then
-    pbFile.Value := FilePercent;
-
-  if TotalPercent >= 0 then
-    pbTotal.Value := TotalPercent;
-end;
 
 
 function TfrmMain.RunBackupJobsWithCopyFileEx(FileJobs: TList; const BackupRoot: string): Boolean;
@@ -1210,8 +1205,8 @@ begin
     // ==========================================================
     // 2. 화면 갱신 (자물쇠가 풀린 안전한 상태)
     // ==========================================================
-    lblSourcePath.Caption := ExtractFilePath(LocalSrc) + '에서';
-    lblTargetPath.Caption := ExtractFilePath(LocalDest) + '로 복사';
+    lblSourcePath.Caption := ExcludeTrailingPathDelimiter(ExtractFilePath(LocalSrc)) + '에서';
+    lblTargetPath.Caption := ExcludeTrailingPathDelimiter(ExtractFilePath(LocalDest)) + '(으)로 복사';
     lblCurrentFile.Caption := '파일: ' + ExtractFileName(LocalSrc);
 
     // 로그 ListView 갱신
@@ -1297,6 +1292,7 @@ begin
         lblPercent.Caption := '취소됨';
         lblRemainTime.Caption := '-';
         pnlResultHeader.Caption := '백업이 사용자에 의해 취소되었습니다.';
+        btnCancelBackup.Enabled := False;
         lblSummary.Font.Color := clRed;
       end
       else
@@ -1506,9 +1502,46 @@ begin
 end;
 }
 
+
+
+
+procedure TfrmMain.UpdateHeaderByPage(APage: TscAppPagerPage);
+begin
+  if APage = pgScan then
+  begin
+    lblTitle.Caption := '스캔';
+    lblSubtitle.Caption := '백업할 드라이브와 대상 드라이브 정보를 수집합니다';
+  end
+  else if APage = pgSelect then
+  begin
+    if not FWarmupDone then Exit;
+    lblTitle.Caption := '선택';
+    lblSubtitle.Caption := '백업할 항목을 선택하고 대상 드라이브를 검토합니다';
+  end
+  else if APage = pgExecute then
+  begin
+    lblTitle.Caption := '백업';
+    lblSubtitle.Caption := '설정을 확인하고 백업을 시작합니다';
+  end
+  else if APage = pgLog then
+  begin
+    lblTitle.Caption := '로그';
+    lblSubtitle.Caption := '실행 결과와 오류를 확인합니다';
+  end
+  else
+  begin
+    lblTitle.Caption := 'Backup Manager';
+    lblSubtitle.Caption := '';
+  end;
+end;
+
 procedure TfrmMain.GoToPage(APage: TscAppPagerPage);
 begin
+  if AppPager.ActivePage = APage then
+    Exit;
+
   AppPager.ActivePage := APage;
+  UpdateHeaderByPage(APage);
 end;
 
 
@@ -1708,23 +1741,22 @@ begin
   // 2. 현재 폼이 있는 모니터의 작업 영역(Taskbar 제외 영역) 가져오기
   var WorkRect := Self.Monitor.WorkareaRect;
   // 3. 좌표와 크기 설정
-  Self.Left := WorkRect.Left;
-  Self.Top := WorkRect.Top;
-  Self.Width := WorkRect.Width;
-  Self.Height := WorkRect.Height;
+//  Self.Left := WorkRect.Left;
+//  Self.Top := WorkRect.Top;
+//  Self.Width := WorkRect.Width;
+//  Self.Height := WorkRect.Height;
 
-  Self.Caption := Format('Width: %d, Height: %d', [Self.Width, Self.Height]);
+  Self.Caption :=  'BackupRestore Manager version 2.0';//Format('Width: %d, Height: %d', [Self.Width, Self.Height]);
 
-  var PageWidth := AppPager.ActivePage.Width;
+//  var PageWidth := AppPager.ActivePage.Width;
 
-  vstFolders.Width := PageWidth div 2;
-  vstFolders.Header.Columns[0].Width :=
-    vstFolders.Width - vstFolders.Header.Columns[1].Width -25;
-  pnlLeftBottom.Width := PageWidth div 2 -2;
-  btnBackupStart.Left := stpnlBottom.Width - (btnBackupStart.Width -4);
+//  vstFolders.Width := PageWidth div 2;
+//  vstFolders.Header.Columns[0].Width :=
+//    vstFolders.Width - vstFolders.Header.Columns[1].Width -25;
+//  pnlLeftBottom.Width := PageWidth div 2 -2;
 
 //  scLabelL2.AutoSize := True;
-scLabelL2.AutoSize := false;
+  scLabelL2.AutoSize := false;
   scLabelL2.Width:= AppPager.Width -200;
 end;
 
@@ -1801,7 +1833,6 @@ begin
 end;
 
 
-
 procedure TfrmMain.Button1Click(Sender: TObject);
 var
   Item: TBackupItem;
@@ -1815,7 +1846,6 @@ begin
     );
   end;
 end;
-
 
 
 procedure TfrmMain.Button3Click(Sender: TObject);
@@ -2261,7 +2291,7 @@ end;
 
 procedure TfrmMain.EnterWarmupUI;
 begin
-  AppPager.ActivePage := pgWarmUp;
+  AppPager.ActivePage := pgScan;
 
   pbScanProcess.Visible := True;
   pbScanProcess.Min := 0;
@@ -2292,7 +2322,6 @@ end;
 
 procedure TfrmMain.GoWarmup;
 begin
-  AppPager.ActivePage := pgWarmUp;
 end;
 
 procedure TfrmMain.GoSelect;
@@ -2315,35 +2344,35 @@ begin
   begin
     Alignment := taLeftJustify;
     Caption := '드라이브';
-    Width := 280;
+    Width := 206;
   end;
 
   with lvTargetDrives.Columns.Add do
   begin
-    Alignment := taLeftJustify;
+    Alignment := taCenter;
     Caption := '유형';
-    Width := 90;
+    Width := 54;
   end;
 
   with lvTargetDrives.Columns.Add do
   begin
     Alignment := taRightJustify;
     Caption := '총 크기';
-    Width := 90;
+    Width := 72;
   end;
 
   with lvTargetDrives.Columns.Add do
   begin
     Alignment := taRightJustify;
     Caption := '여유 공간';
-    Width := 90;
+    Width := 72;
   end;
 
   with lvTargetDrives.Columns.Add do
   begin
     Alignment := taLeftJustify;
     Caption := '상태';
-    Width := 140;
+    Width := 72;
   end;
 end;
 
@@ -2501,26 +2530,15 @@ begin
   Result^.PendingChildState := csUncheckedNormal;
 end;
 
-procedure TfrmMain.pgSelectEnter(Sender: TObject);
+procedure TfrmMain.pgSelectESnter(Sender: TObject);
 begin
-  if lvTargetDrives.Items.Count > 0 then
+  if lvTargetDrives.Items.Count > 1 then
   begin
-    lvTargetDrives.ItemIndex := 0;
-    lvTargetDrives.Selected := lvTargetDrives.Items[0];
-    lvTargetDrives.Items[0].Focused := True;
-    lvTargetDrivesSelectItem(lvTargetDrives, lvTargetDrives.Items[0], True);
+    lvTargetDrives.ItemIndex := 1;
+    lvTargetDrives.Selected := lvTargetDrives.Items[1];
+    lvTargetDrives.Items[1].Focused := True;
+    lvTargetDrivesSelectItem(lvTargetDrives, lvTargetDrives.Items[1], True);
   end;
-end;
-
-procedure TfrmMain.pgSettingsEnter(Sender: TObject);
-begin
-  ShowMessage('Enter!');
-end;
-
-procedure TfrmMain.pgSettingsExit(Sender: TObject);
-begin
-  ShowMessage('Exit');
-  AppPager.Items[4].Enabled := False;
 end;
 
 procedure TfrmMain.ApplyCheckDown(AEntry: PEntry; AState: TCheckState);
@@ -2618,6 +2636,11 @@ begin
 end;
 
 
+
+procedure TfrmMain.CloseButtonClick(Sender: TObject);
+begin
+  Application.Terminate;
+end;
 
 procedure TfrmMain.SetChildrenCheckState(Node: PVirtualNode; State: TCheckState);
 var
@@ -2729,13 +2752,15 @@ var
   TotalSize: UInt64;
   PendingCount: Integer;
 begin
+{
   CalculateSelectedSize(TotalSize, PendingCount);
 
   if PendingCount = 0 then
     lblSelectedSize.Caption := '선택된 데이터: ' + FormatBytes(TotalSize)
   else
     lblSelectedSize.Caption := '선택된 데이터: ' + FormatBytes(TotalSize) +
-      '  (미계산 ' + IntToStr(PendingCount) + '개)';
+    '  (미계산 ' + IntToStr(PendingCount) + '개)';
+     }
 end;
 
 
@@ -2745,7 +2770,7 @@ begin
     procedure
     begin
       scLabelL1.Caption := L1;
-      scLabelL2.Caption := TDirUtils.GetShortPath(L2, 1200 );
+      scLabelL2.Caption := TDirUtils.GetShortPath(L2, pbScanProcess.Width - 60 );
       scLabelL3.Caption := L3;
     end);
 end;
@@ -2800,22 +2825,6 @@ begin
   FNavIndex := FNavHistory.Count-1;
 
 //  scEditPath.Text := Path;
-end;
-
-procedure TfrmMain.scEditPathKeyDown(Sender: TObject; var Key: Word;
-  Shift: TShiftState);
-begin
-  if Key = VK_RETURN then
-  begin
-//    NavigateToPath(scEditPath.Text);
-    Key := 0;
-  end;
-end;
-
-function TfrmMain.GetIniFileName: string;
-begin
-  // exe와 같은 폴더 + 같은 이름 .ini
-  Result := ChangeFileExt(ParamStr(0), '.ini');
 end;
 
 
@@ -3214,7 +3223,7 @@ begin
             VSTFolders.Invalidate;
 
             FWarmupDone := True;
-            GoSelect;
+            GoToPage(pgSelect);
           end);
 
       except
@@ -3691,7 +3700,7 @@ end;
 
 procedure TfrmMain.AppPagerItems1Click(Sender: TObject);
 begin
-  GoToPage(pgLogs);
+  GoToPage(pgLog);
 end;
 
 procedure TfrmMain.AppPagerItems4Click(Sender: TObject);
@@ -3771,7 +3780,74 @@ begin
     // 3. 통계 설정 및 스레드 시작
     FVault.TotalJobBytes := TotalSize;
     FStartTick := GetTickCount64;
-    GoToPage(pgResult);
+    GoToPage(pgExecute);
+
+    // FVault 객체를 통째로 넘깁니다.
+    FBackupThread := TBackupThread.Create(SourceList, TargetList, FVault);
+    FBackupThread.Start;
+    tmrProgress.Enabled := True;
+  finally
+    SourceList.Free;
+    TargetList.Free;
+  end;
+end;
+
+procedure TfrmMain.btnBackupStart_1Click(Sender: TObject);
+var
+  SourceList, TargetList: TStringList;
+  Node: PVirtualNode;
+  Data: PNodeData;
+  BaseBackupPath, SourcePath, LogicalPath, TargetPath: string;
+  TotalSize: UInt64;
+begin
+  if tmrProgress.Enabled then Exit; // 중복 실행 방지
+
+  // 1. 금고 및 UI 초기화
+  FVault.Reset;
+  FLastLogIndex := 0;
+  lvLog.Items.Clear;
+  FVault.AddLog('[안내] 백업을 시작합니다. 시간: ' + DateTimeToStr(Now));
+
+  BaseBackupPath := IncludeTrailingPathDelimiter(lblFinalTargetPath.Caption);
+  FCurrentBackupDest := BaseBackupPath;
+
+  SourceList := TStringList.Create;
+  TargetList := TStringList.Create;
+  TotalSize := 0;
+  try
+    // 2. VST에서 대상 수집
+    Node := vstFolders.GetFirstChecked;
+    while Assigned(Node) do
+    begin
+      Data := vstFolders.GetNodeData(Node);
+      if Assigned(Data) and Assigned(Data.Entry) then
+      begin
+        if vstFolders.CheckState[Node] in [csCheckedNormal, csCheckedPressed] then
+        begin
+          TotalSize := TotalSize + Data.Entry.SizeBytes;
+          SourcePath := Data.Entry.FullPath;
+          LogicalPath := ConvertToLogicalPath(SourcePath);
+          LogicalPath := StringReplace(LogicalPath, '<', '', [rfReplaceAll]);
+          LogicalPath := StringReplace(LogicalPath, '>', '', [rfReplaceAll]);
+          TargetPath := BaseBackupPath + LogicalPath;
+
+          SourceList.Add(SourcePath);
+          TargetList.Add(TargetPath);
+
+          if Data.Entry.IsFolder then Node := vstFolders.GetNextSibling(Node)
+          else Node := vstFolders.GetNextChecked(Node);
+          Continue;
+        end;
+      end;
+      Node := vstFolders.GetNextChecked(Node);
+    end;
+
+    if SourceList.Count = 0 then begin ShowMessage('항목을 선택하세요.'); Exit; end;
+
+    // 3. 통계 설정 및 스레드 시작
+    FVault.TotalJobBytes := TotalSize;
+    FStartTick := GetTickCount64;
+    GoToPage(pgExecute);
 
     // FVault 객체를 통째로 넘깁니다.
     FBackupThread := TBackupThread.Create(SourceList, TargetList, FVault);
@@ -4605,9 +4681,7 @@ begin
     BackupName := BackupName;
 
   FinalPath :=
-    IncludeTrailingPathDelimiter(Trim(edtTargetPath.Text)) + BackupName;
-
-
+    IncludeTrailingPathDelimiter(Trim(FTargetDrive)) + BackupName;
   lblFinalTargetPath.Caption := FinalPath;
 end;
 
@@ -4652,6 +4726,25 @@ begin
   end;
 end;
 
+procedure TfrmMain.lvTargetDrives2SelectItem(Sender: TObject; Item: TListItem;
+  Selected: Boolean);
+var
+  D: TDriveItem;
+begin
+  if not Selected then
+    Exit;
+
+  if (Item.Index < 0) or (Item.Index >= Length(FVisibleDrives)) then
+    Exit;
+
+  D := FVisibleDrives[Item.Index];
+
+  // 기본 저장 폴더
+ FTargetDrive := IncludeTrailingPathDelimiter(D.Drive);
+
+  UpdateBackupPreview;
+end;
+
 procedure TfrmMain.lvTargetDrivesSelectItem(Sender: TObject; Item: TListItem;
   Selected: Boolean);
 var
@@ -4666,9 +4759,10 @@ begin
   D := FVisibleDrives[Item.Index];
 
   // 기본 저장 폴더
-  edtTargetPath.Text := IncludeTrailingPathDelimiter(D.Drive);
+ FTargetDrive := IncludeTrailingPathDelimiter(D.Drive);
 
   UpdateBackupPreview;
+
 end;
 
 procedure TfrmMain.InitDriveIcons;
@@ -4684,7 +4778,7 @@ procedure TfrmMain.EnterBackupSelectPage;
 begin
   GoToPage(pgSelect);
 
-//  InitTargetDriveList;
+  InitTargetDriveList;
   InitDriveIcons;
   LoadTargetDrives;
 
@@ -4698,6 +4792,9 @@ end;
 
 {$REGION END}
 
+
+
+{
 procedure TfrmMain.WMMoving(var Msg: TMessage);
 var
   prc: PRect;
@@ -4745,7 +4842,7 @@ begin
   end;
 end;
 
-
+}
 procedure TfrmMain.WMStartWarmup(var Msg: TMessage);
 begin
   FWarmupDone := False;
@@ -4796,7 +4893,7 @@ begin
               vstFolders.EndUpdate;
              end;
             FWarmupDone := True;
-            GoSelect;
+            GoToPage(pgSelect);
           end);
 
       except
@@ -4856,9 +4953,9 @@ begin
   FExcludeTop := TStringList.Create;
   FIncludeTop := TStringList.Create;
   FAppDataWhite := TStringList.Create;
-  AppPager.ActivePage := pgWarmUp;
+  GoToPage(pgScan);
   FWarmupDone := False;
-  tmGuard.Enabled := False;
+//  tmGuard.Enabled := False;
   FNavHistory := TStringList.Create;
   FNavIndex := -1;
   FSizeQueue := TList.Create;
@@ -4911,18 +5008,12 @@ procedure TfrmMain.tmGuardTimer(Sender: TObject);
 begin
   if not FWarmupDone then
   begin
-    if AppPager.ActivePage <> pgWarmUp then
-      AppPager.ActivePage := pgWarmUp;
+    if AppPager.ActivePage <> pgScan then
+      GoToPage(pgScan);
   end
   else
     tmGuard.Enabled := False;
 end;
-
-
-
-
-
-
 
 procedure TfrmMain.LoadTargetDrives;
 var
@@ -4972,6 +5063,13 @@ begin
       Item.ImageIndex := TBackupDriveScanner.GetDriveIconIndex(PChar(D.Drive));
       lvTargetDrives.SmallImages := ilShell;
     end;
+  if lvTargetDrives.Items.Count > 1 then
+  begin
+    lvTargetDrives.ItemIndex := 1;
+    lvTargetDrives.Selected := lvTargetDrives.Items[1];
+    lvTargetDrives.Items[1].Focused := True;
+    lvTargetDrivesSelectItem(lvTargetDrives, lvTargetDrives.Items[1], True);
+  end;
   finally
     lvTargetDrives.Items.EndUpdate;
   end;

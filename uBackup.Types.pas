@@ -69,6 +69,13 @@ type
     Owner: Pointer;
   end;
 
+type
+  THeaderInfo = record
+    Title: string;
+    Subtitle: string;
+    IconName: string;
+  end;
+
 const
     IOCTL_STORAGE_QUERY_PROPERTY = $002D1400;
     StorageDeviceProperty = 0;

@@ -55,11 +55,11 @@ end;
 Class function TBackupDriveScanner.DriveTypeToText(ADriveType: Cardinal): string;
 begin
   case ADriveType of
-    DRIVE_REMOVABLE: Result := '이동식 디스크';
-    DRIVE_FIXED:     Result := '로컬 디스크';
+    DRIVE_REMOVABLE: Result := '이동식';
+    DRIVE_FIXED:     Result := '로컬';
     DRIVE_REMOTE:    Result := '네트워크';
     DRIVE_CDROM:     Result := 'CD/DVD';
-    DRIVE_RAMDISK:   Result := 'RAM 디스크';
+    DRIVE_RAMDISK:   Result := 'RAM';
   else
     Result := '알 수 없음';
   end;
